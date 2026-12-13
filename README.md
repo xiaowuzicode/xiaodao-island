@@ -20,6 +20,24 @@
 | ![浅海近景：鳐鱼游过水草、礁石和沙纹](docs/images/ocean-life.jpg) | ![黄昏小岛：灯塔照向海面，岸边灯光亮起](docs/images/island-dusk.jpg) |
 | 海水颜色、折射、沙纹、水草和游动的鱼，都由代码绘制。海水入口：[ocean-glsl.ts](src/island/ocean-glsl.ts)。 | 岛上有昼夜变化、灯塔和海浪声。相关实现都在 [src/island/](src/island/)。 |
 
+## 圣诞小岛 · 风车小镇
+
+[![圣诞小岛夜景，雪橇飞过运河，水上列车驶向雪湾站](public/gpt/harbor.jpg)](https://xiaodao.ai/gpt)
+
+[逛圣诞岛](https://xiaodao.ai/gpt) · [坐进车厢](https://xiaodao.ai/gpt#window) · [看冰糖葫芦摊](https://xiaodao.ai/gpt#tanghulu) · [跟雪橇飞](https://xiaodao.ai/gpt#sleigh)
+
+原版仍在 `/`，圣诞岛单独放在 `/gpt`。拖动旋转，滚轮或双指缩放。选「雪橇」再切到「圣诞老人」或「驯鹿」，点一下角色可以打招呼。右上角的音符开启《铃儿响叮当》雪橇进行曲。旋律出自 James Lord Pierpont 的[1857 年作品](https://www.loc.gov/item/2023812429/)，本项目重新编曲并合成录音。
+
+入口在 [gpt.astro](src/pages/gpt.astro)，3D 场景在 [src/gpt/](src/gpt/)。[rail.ts](src/gpt/rail.ts) 把车轮和轨枕放到同一条弧线上，[flight.ts](src/gpt/flight.ts) 让五头驯鹿转弯时保持间距，[tour.ts](src/gpt/tour.ts) 处理跟车、跟飞和车窗视角。
+
+本地启动后打开 [localhost:4321/gpt](http://localhost:4321/gpt)，可以分别运行下面三组检查。
+
+```bash
+bun src/gpt/rail.check.ts
+bun src/gpt/flight.check.ts
+bun src/gpt/music.check.ts
+```
+
 ## 四个小游戏
 
 | 码头钓鱼 | 啪！拍蚊子 |
@@ -78,4 +96,4 @@ bun run build      # 产物在 dist/
 ## 许可
 
 - **代码**：[MIT](LICENSE)，拿去改、拿去用都行。
-- **不在 MIT 范围内**：我自己的头像、图标、视频封面和小岛宣传片（`public/` 下的媒体文件）版权归作者所有；用这套代码搭站时请换成你自己的。
+- **不在 MIT 范围内**：我自己的头像、图标、视频封面、小岛宣传片及圣诞小岛的自制配乐录音和预览图（`public/` 下的媒体文件）版权归作者所有；用这套代码搭站时请换成你自己的。

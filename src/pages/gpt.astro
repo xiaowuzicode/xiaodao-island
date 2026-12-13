@@ -1,0 +1,232 @@
+---
+import { MARKET } from '@/gpt/layout';
+const scenes = [
+  ['all', '全岛', 'M3 17l5-9 3 5 4-8 6 12H3z M2 20q2-1 5 0t5 0 5 0 5 0 M13 9l2 2 2-2'],
+  ['plaza', '圣诞广场', 'M12 2l-5 7h2l-5 6h3l-4 5h18l-4-5h3l-5-6h2z M12 20v2 M8 15l7-3'],
+  ['market', '逛集市', 'M4 11v10h16V11M2 8l2-5h16l2 5M2 8a2.5 3 0 0 0 5 0 2.5 3 0 0 0 5 0 2.5 3 0 0 0 5 0 2.5 3 0 0 0 5 0M8 3 7 8m5-5v5m4-5 1 5M9 21v-6h6v6'],
+  ['canal', '运河桥', 'M2 12q10-9 20 0M2 15q10-9 20 0M6 9v4m12-4v4M2 19q2-2 5 0t5 0 5 0 5 0M12 8v3'],
+  ['mill', '风车', 'M12 12 7 2 4 4l8 8 9-5-2-3-7 8 5 9 3-2-8-7-9 5 2 3 7-8 M10 14l-2 7h8l-2-7'],
+  ['train', '水上列车', 'M6 17h12l2-3V6q0-3-3-3H7Q4 3 4 6v8z M4 11h16M12 3v8M8 14h.01M16 14h.01M8 17l-4 5m12-5 4 5M6 20h12'],
+  ['sleigh', '雪橇', 'M4 16h13l3-5H7L4 6H2l2 10Zm3 0v4m9-4v4M2 20h16q4 0 4-4M9 10V6h7v5m-3-1V6m-3 0c-3-5 3-4 3 0 0-4 6-5 3 0'],
+];
+---
+<!doctype html>
+<html lang="zh-CN" data-state="loading">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d1b36" />
+    <title>圣诞小岛 · 小岛AI</title>
+    <meta name="description" content="跟着水上列车环游圣诞小岛，去荷兰风车镇逛街市，看圣诞老人的雪橇飞过运河。" />
+    <meta property="og:image" content={new URL('/gpt/harbor.jpg', Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={new URL('/gpt/', Astro.site)} />
+  </head>
+  <body>
+    <canvas id="globe" tabindex="0" aria-label="圣诞小岛，拖动旋转，滚轮或双指缩放。点建筑走近，在角色近景按回车打招呼，按 Esc 返回全岛。"></canvas>
+    <header>
+      <div class="identity">
+        <a href="/" aria-label="回到小岛AI原版首页"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg>小岛AI</a>
+        <div class="titles">
+          <h1>圣诞小岛</h1>
+          <div>风车小镇</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="watch" title="播放 40 秒小岛短片" aria-label="播放 40 秒小岛短片">
+          <svg viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z" fill="currentColor" stroke="none"/></svg><span>看短片</span>
+        </button>
+        <button id="day" data-toggle aria-label="白昼模式" title="切换白昼与雪夜" aria-pressed="false">
+          <svg viewBox="0 0 24 24" class="night"><path d="M20.8 14.4A9 9 0 0 1 9.5 3.2a9 9 0 1 0 11.3 11.2Z"/><path d="M16 2v6m-3-3h6m1 4v3m-1.5-1.5h3"/></svg>
+          <svg viewBox="0 0 24 24" class="noon"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+        </button>
+        <button id="snow" data-toggle aria-label="落雪" title="开关落雪" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3.3 7l17.4 10M3.6 10.5l4-1 .9-4M20.4 13.5l-4 1-.9 4M3.3 17 20.7 7M8.5 18.5l-.9-4-4-1M15.5 5.5l.9 4 4 1"/></svg>
+        </button>
+        <button id="sound" aria-label="圣诞音乐《铃儿响叮当》雪橇进行曲" title="播放《铃儿响叮当》雪橇进行曲" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="17" cy="15" rx="3" ry="2.4"/></svg>
+          <span>音乐</span>
+        </button>
+        <button id="orbit" data-toggle aria-label="自动环游" title="自动环游" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M9 6C5 6.6 2 9 2 12c0 3.3 4.5 6 10 6s10-2.7 10-6c0-2.5-2.4-4.7-6-5.6M6 3l3 3-3 3"/><path d="m11 9 4 3-4 3z"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="loader" role="status"><span></span>正在抵达圣诞岛</div>
+    <div class="fallback">当前浏览器无法显示 3D 场景。<a href="/">返回小岛AI</a></div>
+    <footer>
+      <div class="secondary" id="sleigh-list" role="group" aria-label="雪橇视角" hidden>
+        <button data-view="sleigh" aria-pressed="false">跟飞</button>
+        <button data-view="santa" aria-pressed="false">圣诞老人</button>
+        <button data-view="deer" aria-pressed="false">驯鹿</button>
+      </div>
+      <div class="secondary" id="rail-list" role="group" aria-label="沿线视角" hidden>
+        <button data-view="station" aria-pressed="false">雪湾站</button>
+        <button data-view="train" aria-pressed="false">跟车</button>
+        <button data-view="window" aria-pressed="false">车窗内</button>
+      </div>
+      <div class="secondary" id="market-list" role="group" aria-label="摊位近景" hidden>
+        {MARKET.map(({id, name}) => <button data-view={id} aria-pressed="false">{name}</button>)}
+      </div>
+      <div class="hint"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>拖动旋转<span>·</span><span id="gesture-hint">滚轮缩放</span></div>
+      <nav aria-label="岛上视角">
+        {scenes.map(([id, title, icon]) =>
+          <button data-view={id} aria-pressed={id === 'all' ? 'true' : 'false'}><svg viewBox="0 0 24 24"><path d={icon}/></svg>{title}</button>
+        )}
+      </nav>
+      <div class="credit">GPT 6.3 <i>✦</i> ASTRA</div>
+    </footer>
+    <audio id="march" src="/gpt/sleigh-march.mp3" loop preload="none"></audio>
+    <audio id="score" src="/gpt/snow-bay.mp3" preload="none"></audio>
+    <dialog id="cinema" aria-label="雪湾站的圣诞夜">
+      <div class="film-tools">
+        <button id="pause-film" aria-label="暂停短片" aria-pressed="true" autofocus>
+          <svg class="playing" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg>
+          <svg class="muted" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>
+        </button>
+        <input id="timeline" aria-label="播放位置" type="range" min="0" step="0.001" value="0" />
+        <button id="film-audio" aria-label="短片音乐" aria-pressed="true">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="playing" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+        </button>
+        <button id="exit-film" aria-label="退出短片"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+      </div>
+    </dialog>
+    <noscript>请启用 JavaScript 来探索圣诞小岛。</noscript>
+    <script>
+      import '@/gpt/main';
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  * { box-sizing: border-box; }
+  html,body { margin: 0; overflow: hidden; background: #0b1935; color: #fff6df; font-family: 'PingFang SC','Microsoft Yahei',sans-serif; }
+  #globe { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; cursor: grab; touch-action: none; }
+  #globe:active { cursor: grabbing; }
+  header, footer { position: fixed; left: 0; width: 100%; padding-inline: clamp(20px,3vw,58px); display: flex; justify-content: space-between; pointer-events: none; }
+  header { top: max(28px,env(safe-area-inset-top)); align-items: flex-start; }
+  footer { bottom: max(28px,env(safe-area-inset-bottom)); align-items: center; }
+  header a, button, nav { pointer-events: auto; }
+  svg { width: 21px; height: 21px; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke: currentColor; }
+  a,button { color: inherit; text-decoration: none; }
+  button { border: 0; font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; background: transparent; transition: color .22s, background .22s, transform .2s; }
+  button:focus-visible,a:focus-visible { outline: 2px solid #ffcf77; outline-offset: 4px; }
+  .identity,.controls,.identity a { display: flex; align-items: center; }
+  .identity { gap: 19px; text-shadow: 0 2px 8px #09193199; }
+  .identity a { gap: 7px; font-size: 14px; font-weight: 600; }
+  .identity a svg { width: 17px; }
+  .titles { padding-left: 20px; border-left: 1px solid #ffeec363; }
+  h1 { white-space: nowrap; font-size: 25px; margin: 0; letter-spacing: .14em; font-weight: 700; font-family: 'Songti SC','STSong','Noto Serif SC',serif; }
+  .titles div { margin-top: 3px; font: 12px/1.35 'Songti SC','STSong',serif; color: #ffe2a6; letter-spacing: .50em; }
+  .controls { gap: 9px; }
+  .controls button#watch { width:auto; padding:0 16px 0 10px; font-size:13px; font-weight:600; gap:4px; color:#ffdfa2; }
+  .controls button#watch svg { width:19px; }
+  #sound span { display:none; }
+  #sound[aria-pressed=true] ellipse { fill: currentColor; }
+  @media(min-width:960px) {
+    .controls button#sound { width:auto; gap:6px; padding:0 15px 0 12px; }
+    #sound span { display:inline; font-size:13px; font-weight:600; }
+  }
+  html[data-film] header,html[data-film] footer { visibility:hidden; }
+  #cinema { position:fixed; inset:0; width:100%; height:100%; max-height:none; max-width:none; border:0; background:transparent; color:inherit; padding:0; margin:0; overflow:hidden; }
+  #cinema::backdrop { background:none; }
+  .film-tools { position:absolute; display:flex; align-items:center; gap:8px; bottom:max(22px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(420px,90vw); border:1px solid #ffe1b738; border-radius:40px; background:#091b31d9; padding:4px 7px; transition:opacity .35s; }
+  .film-tools button { flex:0 0 39px; height:39px; border-radius:50%; }
+  .film-tools button:hover { background:#fff1c924; }
+  .film-tools input { flex:1; min-width:0; accent-color:#ffe5ab; cursor:pointer; }
+  #cinema.quiet { cursor:none; }
+  #cinema.quiet .film-tools { opacity:0; pointer-events:none; }
+  @media (max-width:470px) {
+    .controls button#watch { width:38px; padding:0; }
+    #watch span { display:none; }
+  }
+  .controls button,nav { background: #0b1b35ae; border: 1px solid #d7e5ff40; box-shadow: 0 4px 18px #08142e33,inset 0 1px 0 #ffffff08; backdrop-filter: blur(18px); border-radius: 42px; }
+  .controls button { width: 44px; height: 44px; }
+  .controls button[aria-pressed=true] { color: #ffdc91; border-color: #ffda9266; background: #192946d1; }
+  .controls button:hover { background: #293e57; transform: translateY(-2px); }
+  [aria-pressed=false] .playing,[aria-pressed=true] .muted,[aria-pressed=false] .noon,[aria-pressed=true] .night { display:none; }
+  nav { display: flex; align-items: center; padding: 6px; gap: 3px; box-shadow: 0 5px 24px #020f2580; }
+  nav button { padding: 0 13px; font-size: 14px; height: 43px; gap: 7px; font-weight: 500; border-radius: 40px; white-space: nowrap; }
+  nav button svg { width: 19px; height: 19px; }
+  nav button:hover { background:#fff4d919; }
+  nav button[aria-pressed=true] { background: #ffdfa2; color: #18243b; font-weight: 600; }
+  .secondary { pointer-events:auto; position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%); display:flex; gap:3px; padding:4px; white-space:nowrap; background:#102039e8; box-shadow:0 3px 20px #07152c55; border-radius:22px; border:1px solid #c3dcff50; }
+  .secondary[hidden] { display:none; }
+  .secondary button { border-radius:22px; padding:9px 13px; font-size:13px; }
+  .secondary button:hover { background:#fff4d916; }
+  .secondary button[aria-pressed=true] { color:#18243b; background:#ffdf9d; }
+  .hint,.credit { display: flex; align-items: center; gap: 8px; width: 190px; color: #e1ecffc9; text-shadow: 0 1px 6px #051632; font-size: 12px; }
+  .hint svg { width: 16px; }
+  .credit { justify-content: flex-end; letter-spacing: .15em; font: 11px Georgia,serif; }
+  .credit i { color: #f3cb81; font-style: normal; }
+  .loader,.fallback { position: fixed; inset: 0; display: none; place-content: center; gap: 15px; text-align: center; font-size: 14px; letter-spacing: .1em; }
+  .loader { pointer-events:none; }
+  .loader span { justify-self:center; width: 24px; height: 24px; border: 2px solid #ffffff40; border-top-color: #ffdfa2; border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  [data-state=loading] .loader, [data-state=fallback] .fallback { display: grid; }
+  [data-state=fallback] footer, [data-state=fallback] .controls { display:none; }
+  [data-state=fallback] body {
+    background: #0b1935 url('/gpt/harbor.jpg') center / contain no-repeat;
+    height: 100dvh;
+  }
+  [data-state=fallback] canvas { visibility: hidden; }
+  .fallback { inset: auto 0 0; padding: 36px 10px 24px; background: linear-gradient(transparent, #081735f2); }
+  .fallback a { color: #ffda91; }
+  @media(max-width:1180px) {
+    footer { justify-content:center; }
+    .hint,.credit { display:none; }
+  }
+  @media(max-width:405px) {
+    nav button[data-view] { font-size:clamp(9px,2.74vw,11px); letter-spacing: -0.04em; }
+    nav button[data-view="train"], nav button[data-view="plaza"] { flex:1.21; }
+    nav { gap:0; }
+  }
+  @media(max-width:825px) {
+    header { top: max(18px,env(safe-area-inset-top)); padding-inline: 15px; }
+    .identity { gap: 8px; align-items:flex-start; flex-direction:column; }
+    .identity a { font-size:12px; gap:4px; }
+    .titles { padding-left:0; border:0; }
+    h1 { font-size:22px; }
+    .titles div { font-size:11px; }
+    .controls { gap:5px; }
+    .controls button { width: 38px; height: 38px; }
+    .controls svg { width: 18px; }
+    footer { padding-inline: 8px; bottom: max(18px,env(safe-area-inset-bottom)); }
+    .secondary { gap:1px; padding:3px; }
+    .secondary button { padding:10px clamp(4px,1.6vw,10px); font-size:clamp(10px,2.9vw,13px); }
+    nav { width:min(100%,560px); border-radius:27px; padding:5px; }
+    nav button { flex:1; font-size:11px; gap:4px; height:54px; border-radius:22px; padding:0 2px; flex-direction:column; }
+  }
+  @media(max-width:365px) {
+    header { padding-inline:11px; }
+    .controls { gap:4px; }
+    .controls button, .controls button#watch { width:35px; height:35px; }
+    h1 { font-size:18px; letter-spacing:.07em; }
+    .titles div { font-size:10px; letter-spacing:.30em; }
+  }
+  /* Keep the centre of a short landscape viewport clear for the flying team. */
+  @media(max-height:500px) and (orientation:landscape) {
+    header,footer { padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }
+    header { top:max(10px,env(safe-area-inset-top)); }
+    .identity { gap:12px; align-items:center; flex-direction:row; }
+    .titles { padding-left:12px; border-left:1px solid #ffeec363; }
+    .titles div,.hint,.credit { display:none; }
+    h1 { font-size:18px; }
+    .controls { gap:5px; }
+    .controls button { width:36px; height:36px; }
+    footer { justify-content:center; bottom:max(8px,env(safe-area-inset-bottom)); }
+    nav { width:min(100%,642px); padding:3px; gap:0; }
+    nav button[data-view] { flex:1 1 auto; flex-direction:row; height:35px; gap:4px; padding:0 4px; font-size:12px; }
+    nav button svg { width:17px; height:17px; }
+    .secondary {
+      position:fixed; left:auto; right:max(12px,env(safe-area-inset-right)); top:49%; bottom:auto;
+      flex-direction:column; transform:translateY(-50%); gap:1px; padding:3px;
+    }
+    .secondary button { padding:9px 10px; font-size:12px; }
+  }
+  @media(max-height:500px) and (max-width:550px) and (orientation:landscape) {
+    nav button svg { display:none; }
+    .identity a { font-size:0; gap:0; }
+    .secondary button { padding:6px; font-size:11px; }
+  }
+</style>
