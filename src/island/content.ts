@@ -16,7 +16,10 @@ export interface IslandData {
   archive: { title: string; url: string; date: string }[];
   /** 专题（渔港夜市一个摊位一个）：篇数和最新一篇。 */
   topics: IslandTopic[];
+  /** 圣诞版的「年终礼物」：今年几篇文章、几期日报，树上彩球挂的那几篇（按发布时间从早到晚）。 */
+  year?: IslandYear;
 }
+export interface IslandYear { year: number; count: number; issues: number; ornaments: { title: string; date: string; url: string }[] }
 export interface IslandTopic { slug: string; name: string; count: number; url: string; latest: { title: string; url: string } | null }
 
 /** 外部链接。值为 null 表示还没有可公开的地址：卡片不出按钮，只写"即将上架"。 */
@@ -94,7 +97,7 @@ export const PLACES: Place[] = [
       lede: '岛主是给大模型搭脚手架的工程师，写一线实战、踩坑与判断。想常来看看，就关注一下：公众号发文章，B 站放动画和课。',
       image: { src: WECHAT_QR, alt: '公众号「小岛AI」二维码', caption: '微信扫码关注公众号「小岛AI」', size: 180 },
       items: [
-        { label: 'B 站关注「胖胖不胖的AI小岛」', sub: '彩铅动画、新课预告', url: LINKS.bilibili },
+        { label: 'B 站关注「小岛Lab」', sub: '彩铅动画、代码实验、新课预告', url: LINKS.bilibili },
         { label: '领《Claude Code 实战手册》v2', sub: '18 章 + 配置包 · 公众号回复 CC', url: '/handbook/' },
         { label: 'RSS 订阅', sub: '用阅读器收新文章 · /rss.xml', url: '/rss.xml' },
       ],

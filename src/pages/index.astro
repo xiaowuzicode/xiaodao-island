@@ -21,6 +21,11 @@ const trim = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…'
 /** 卡片里最多展示几篇最新文章、几条日报标题。 */
 const LATEST_POSTS = 6;
 const DAILY_HEADLINES = 4;
+/** 圣诞树上挂几个彩球（一个彩球一篇今年的文章，按发布时间均匀挑；数目和 xmas/decor.ts 树上彩球的个数一致）。 */
+const YEAR_ORNAMENTS = 44;
+/** 「今年」按最新一篇文章的年份算；节期延续到一月初，一月里还算上一年。 */
+const yearNo = (() => { const d = posts[0]?.data.pubDate ?? new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); })();
+const ofYear = posts.filter((p) => p.data.pubDate.getFullYear() === yearNo).reverse();
 /** 码头钓鱼（周伯的气泡、访客自己钓）能钓出的旧文章数量（从 30 天前往回均匀取）。 */
 const ARCHIVE_SAMPLE = 120;
 const ARCHIVE_AFTER_DAYS = 30;
@@ -42,6 +47,11 @@ const data: IslandData = {
     return old.filter((_, i) => i % step === 0).slice(0, ARCHIVE_SAMPLE)
       .map((p) => ({ title: p.data.title, url: `/posts/${p.id}/`, date: fmt(p.data.pubDate) }));
   })(),
+  year: {
+    year: yearNo, count: ofYear.length, issues: issues.filter((i) => i.date.startsWith(String(yearNo))).length,
+    ornaments: Array.from({ length: Math.min(YEAR_ORNAMENTS, ofYear.length) }, (_, i) => ofYear[Math.floor((i * ofYear.length) / Math.min(YEAR_ORNAMENTS, ofYear.length))])
+      .map((p) => ({ title: p.data.title, date: fmt(p.data.pubDate), url: `/posts/${p.id}/` })),
+  },
   topics: TOPICS.map((t) => {
     // posts 已按时间倒序，第一篇命中的就是这个专题最新的一篇
     const list = posts.filter((p) => topicsOf(p.data.title, p.data.summary).includes(t.slug));
@@ -149,6 +159,14 @@ const canonical = new URL('/', Astro.site);
             <button type="button" data-speed="60" aria-pressed="false">快进</button>
             <button type="button" data-speed="1440" aria-pressed="false">一天一分钟</button>
           </div>
+          <div class="isl-time-fest" role="group" aria-label="小岛节日装扮">
+            <span class="isl-time-sub">节日装扮</span>
+            <div class="isl-time-fest-row">
+              <button type="button" data-fest="none" aria-pressed="false">平时</button>
+              <button type="button" data-fest="xmas" aria-pressed="false">圣诞</button>
+              <button type="button" data-fest="ny" aria-pressed="false">跨年</button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -156,6 +174,7 @@ const canonical = new URL('/', Astro.site);
     <!-- 小游戏：单独一栏放在左边站名下面，不再挤在视角栏里 -->
     <nav class="isl-games" aria-label="小游戏">
       <span class="isl-games-title" aria-hidden="true">小游戏</span>
+      <button type="button" id="isl-fireworks" class="isl-ny-btn" aria-pressed="false" title="跨年烟花岛：亲手点亮 2027 烟花、放飞心愿孔明灯" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" /><circle cx="12" cy="12" r="2.2" /></svg>放烟花</button>
       <a class="isl-game-link" href="/play/walk/" title="小游戏：替邮差送一天信"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="2" /><path d="M4 7l8 6 8-6" /></svg>邮差</a>
       <button type="button" id="isl-fish" class="isl-fish-btn" aria-pressed="false" title="小游戏：接过周伯的鱼竿，钓一篇旧文章"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15" cy="4" r="1.6" /><path d="M15 5.6v7.4a4.5 4.5 0 0 1-9 0v-2.5l-2.4 2.4" /></svg>钓鱼</button>
       <a class="isl-game-link" href="/play/skate/" title="小游戏：踩上滑板，绕小岛一圈"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13c1.5 1.6 3 2 5 2h8c2 0 3.5-.4 5-2" /><circle cx="8" cy="18" r="1.8" /><circle cx="16" cy="18" r="1.8" /></svg>滑板</a>
@@ -171,6 +190,28 @@ const canonical = new URL('/', Astro.site);
     </div>
     <p id="isl-fish-hud" class="isl-fish-hud" aria-live="polite" hidden></p>
     <div id="isl-fish-reel" class="isl-fish-reel" aria-hidden="true" hidden></div>
+    <!-- 跨年烟花互动条：点击「放烟花」展开，点夜空任意处即可发射，还能齐射与放飞 2027 愿望孔明灯 -->
+    <section id="isl-ny-bar" class="isl-ny-bar" aria-label="跨年烟花互动" hidden>
+      <div class="isl-ny-head">
+        <span class="isl-ny-badge">2027 跨年烟花 · 已点亮 <b id="isl-ny-count">0</b> 朵</span>
+        <span id="isl-ny-tip" class="isl-ny-tip">点夜空任意处放烟花 · 空格也可发射</span>
+        <button type="button" id="isl-ny-mute" class="isl-ny-mute" aria-pressed="true" title="烟花音效已开，点击静音">音效</button>
+      </div>
+      <div class="isl-ny-actions">
+        <div class="isl-ny-kinds" role="group" aria-label="烟花样式">
+          <button type="button" data-fw="random" aria-pressed="true">随机</button>
+          <button type="button" data-fw="willow" aria-pressed="false">垂柳</button>
+          <button type="button" data-fw="doubleRing" aria-pressed="false">双环</button>
+          <button type="button" data-fw="text2027" aria-pressed="false">2027</button>
+        </div>
+        <button type="button" id="isl-ny-salvo" class="isl-ny-primary">齐射一波</button>
+        <button type="button" id="isl-ny-wish-btn" class="isl-ny-wish-btn">放愿望灯</button>
+      </div>
+      <form id="isl-ny-wish-form" class="isl-ny-wish-form" hidden>
+        <input id="isl-ny-wish-input" type="text" maxlength="18" placeholder="写一句 2027 心愿（留空随机一条）" autocomplete="off" />
+        <button type="submit">放飞</button>
+      </form>
+    </section>
     <div id="isl-gear-panel" class="isl-gear-panel" data-tab="gear" hidden>
       <div class="isl-gear-tabs" role="tablist">
         <button type="button" role="tab" data-tab="gear" aria-selected="true">渔具</button>
@@ -406,6 +447,10 @@ const canonical = new URL('/', Astro.site);
       .isl-time-ticks { display: flex; justify-content: space-between; font: 500 10.5px/1 var(--isl-sans); color: var(--isl-muted); font-variant-numeric: tabular-nums; }
       .isl-time-speed { display: flex; gap: 2px; padding: 4px 6px 2px; }
       .isl-time-speed button { flex: 1 1 auto; text-align: center; padding: 9px 6px; white-space: nowrap; }
+      .isl-time-fest { display: grid; gap: 6px; margin-top: 6px; padding: 10px 12px 4px; border-top: 1px solid var(--isl-line); }
+      .isl-time-sub { font: 500 12px/1.2 var(--isl-sans); color: var(--isl-muted); }
+      .isl-time-fest-row { display: flex; gap: 2px; }
+      .isl-time-fest-row button { flex: 1 1 auto; text-align: center; padding: 8px 6px; white-space: nowrap; }
 
       .isl-views { position: fixed; top: calc(76px + env(safe-area-inset-top, 0px)); right: var(--isl-right); display: flex; gap: 2px; padding: 4px; background: var(--isl-panel); border: 1px solid var(--isl-line); border-radius: 14px; box-shadow: var(--isl-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
       .isl-views button { border: 0; background: transparent; color: var(--isl-ink); font: 500 13px/1 var(--isl-sans); padding: 9px 12px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
@@ -414,14 +459,40 @@ const canonical = new URL('/', Astro.site);
       /* 小游戏栏：左上角站名下面竖着排；珊瑚红，和视角、导航区分开。钓鱼就在这座岛上玩，另外两个是单独的页面 */
       .isl-games { position: fixed; top: calc(76px + env(safe-area-inset-top, 0px)); left: var(--isl-left); z-index: 5; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--isl-panel); border: 1px solid var(--isl-line); border-radius: 14px; box-shadow: var(--isl-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
       .isl-games-title { align-self: flex-start; margin: 2px 4px 2px; font: 600 10px/1 var(--isl-sans); letter-spacing: 0.08em; padding: 3px 6px; border-radius: 6px; background: var(--isl-accent); color: var(--isl-pick-ink); animation: isl-fish-hey 1.6s ease 2s 3; }
-      .isl-games .isl-fish-btn, .isl-games .isl-game-link { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px 0 11px; border: 0; border-radius: 10px; font: 600 13px/1 var(--isl-sans); white-space: nowrap; color: var(--isl-accent); background: rgba(214, 90, 74, 0.1); text-decoration: none; cursor: pointer; }
+      .isl-games .isl-fish-btn, .isl-games .isl-game-link, .isl-games .isl-ny-btn { display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px 0 11px; border: 0; border-radius: 10px; font: 600 13px/1 var(--isl-sans); white-space: nowrap; color: var(--isl-accent); background: rgba(214, 90, 74, 0.1); text-decoration: none; cursor: pointer; }
+      .isl-games .isl-ny-btn { color: #8c5206; background: linear-gradient(135deg, rgba(242, 184, 75, 0.34), rgba(232, 119, 90, 0.22)); }
+      .isl-games .isl-ny-btn:hover { background: linear-gradient(135deg, rgba(242, 184, 75, 0.48), rgba(232, 119, 90, 0.32)); }
+      .isl-games .isl-ny-btn[aria-pressed='true'] { background: linear-gradient(135deg, #e59a24, #d65a4a); color: #fffaf0; }
       .isl-games .isl-fish-btn:hover, .isl-games .isl-game-link:hover, .isl-views .isl-game-link:hover { background: rgba(214, 90, 74, 0.18); }
-      .isl-fish-btn svg, .isl-game-link svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .isl-fish-btn svg, .isl-game-link svg, .isl-ny-btn svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
       .isl-games .isl-fish-btn[aria-pressed='true'] { background: var(--isl-accent); color: var(--isl-pick-ink); }
       /* 钓鱼时只留「钓鱼」自己（再点一下收竿），别的入口先收起来 */
-      [data-fishing='on'] .isl-games .isl-game-link, [data-fishing='on'] .isl-games-title { display: none; }
-      /* 3D 没跑起来时钓不了鱼，另外两个小游戏照样能进 */
-      html:not([data-island='ready']) .isl-games .isl-fish-btn { display: none; }
+      [data-fishing='on'] .isl-games .isl-game-link, [data-fishing='on'] .isl-games .isl-ny-btn, [data-fishing='on'] .isl-games-title { display: none; }
+      /* 3D 没跑起来时钓不了鱼、放不了烟花，另外几个小游戏照样能进 */
+      html:not([data-island='ready']) .isl-games .isl-fish-btn, html:not([data-island='ready']) .isl-games .isl-ny-btn { display: none; }
+      /* 跨年烟花控制条与愿望孔明灯浮标 */
+      .isl-ny-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(78px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: grid; gap: 8px; padding: 10px 14px; width: min(520px, calc(100vw - 2 * var(--isl-gutter))); box-sizing: border-box; background: rgba(20, 34, 38, 0.86); color: #fff7e6; border: 1px solid rgba(255, 209, 102, 0.32); border-radius: 16px; box-shadow: 0 12px 34px rgba(8, 16, 20, 0.38); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+      .isl-ny-head { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+      .isl-ny-badge { font-weight: 600; color: #ffd466; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .isl-ny-badge b { color: #fffdf6; }
+      .isl-ny-tip { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgba(255, 247, 230, 0.72); }
+      .isl-ny-mute { border: 1px solid rgba(255, 247, 230, 0.22); background: rgba(255, 247, 230, 0.08); color: #fff7e6; font: 500 11px/1 var(--isl-sans); padding: 5px 9px; border-radius: 8px; cursor: pointer; }
+      .isl-ny-mute[aria-pressed='false'] { opacity: 0.5; text-decoration: line-through; }
+      .isl-ny-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .isl-ny-kinds { display: flex; gap: 3px; padding: 3px; background: rgba(255, 255, 255, 0.08); border-radius: 10px; }
+      .isl-ny-kinds button { border: 0; background: transparent; color: rgba(255, 247, 230, 0.82); font: 600 12px/1 var(--isl-sans); padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+      .isl-ny-kinds button[aria-pressed='true'] { background: #ffd166; color: #241908; }
+      .isl-ny-primary, .isl-ny-wish-btn { border: 0; border-radius: 10px; padding: 8px 13px; font: 600 12.5px/1 var(--isl-sans); cursor: pointer; white-space: nowrap; }
+      .isl-ny-primary { margin-left: auto; background: linear-gradient(135deg, #f2b84b, #e86f51); color: #221306; }
+      .isl-ny-primary:hover { filter: brightness(1.06); }
+      .isl-ny-wish-btn { background: rgba(255, 209, 102, 0.18); color: #ffe399; border: 1px solid rgba(255, 209, 102, 0.34); }
+      .isl-ny-wish-btn:hover { background: rgba(255, 209, 102, 0.28); }
+      .isl-ny-wish-form { display: flex; gap: 6px; padding-top: 2px; }
+      .isl-ny-wish-form input { flex: 1; min-width: 0; border: 1px solid rgba(255, 209, 102, 0.35); background: rgba(255, 255, 255, 0.1); color: #fffaf0; font: 500 13px/1.3 var(--isl-sans); padding: 7px 11px; border-radius: 9px; }
+      .isl-ny-wish-form input::placeholder { color: rgba(255, 247, 230, 0.5); }
+      .isl-ny-wish-form button { border: 0; border-radius: 9px; padding: 0 14px; font: 600 12.5px/1 var(--isl-sans); background: #ffd166; color: #241908; cursor: pointer; }
+      .isl-lantern-tag { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; padding: 4px 10px; border-radius: 999px; background: rgba(34, 22, 10, 0.78); border: 1px solid rgba(255, 209, 102, 0.55); color: #ffe8a8; font: 600 12px/1.3 var(--isl-sans); white-space: nowrap; box-shadow: 0 4px 16px rgba(255, 168, 56, 0.28); }
+      [data-ny='on'] .isl-labels .isl-label { opacity: 0.35; transition: opacity 0.25s; }
       /* 手册入口：宽屏在主导航里（带「免费」角标），视角栏里这一个只给没有主导航的手机用 */
       .isl-nav a em, .isl-game-link em { font: 600 10px/1 var(--isl-sans); font-style: normal; padding: 3px 5px; border-radius: 6px; background: var(--isl-accent); color: var(--isl-pick-ink); }
       .isl-nav a em { margin-left: 5px; vertical-align: 1px; }
@@ -566,9 +637,13 @@ const canonical = new URL('/', Astro.site);
         .isl-fish-hud, [data-reeling='on'] .isl-fish-hud { top: calc(124px + env(safe-area-inset-top, 0px)); bottom: auto; }
         .isl-fish-reel { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
         /* 手机上小游戏栏横着排在站名下面一行，占的是天空的位置，不挡岛；拍蚊子要鼠标，手机上不放 */
-        .isl-games { top: calc(72px + env(safe-area-inset-top, 0px)); flex-direction: row; align-items: center; gap: 4px; padding: 4px; }
+        .isl-games { top: calc(72px + env(safe-area-inset-top, 0px)); flex-direction: row; align-items: center; gap: 4px; padding: 4px; max-width: calc(100vw - 2 * var(--isl-gutter)); overflow-x: auto; scrollbar-width: none; }
+        .isl-games::-webkit-scrollbar { display: none; }
         .isl-games-title { align-self: center; margin: 0 2px 0 4px; }
-        .isl-games .isl-fish-btn, .isl-games .isl-game-link { min-height: 36px; padding: 0 11px 0 9px; gap: 5px; }
+        .isl-games .isl-fish-btn, .isl-games .isl-game-link, .isl-games .isl-ny-btn { min-height: 36px; padding: 0 11px 0 9px; gap: 5px; }
+        .isl-ny-bar { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); padding: 9px 11px; }
+        .isl-ny-tip { display: none; }
+        .isl-ny-primary { margin-left: 0; }
         .isl-games .isl-game-link[href='/play/mosquito/'] { display: none; }
         /* 手机没有主导航：手册入口留在视角栏里 */
         .isl-views button, .isl-views .isl-hb-link { padding: 9px 8px; }

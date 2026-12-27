@@ -11,6 +11,22 @@ const FLOWERS = P.flowers;
 /** 石基高度：墙和门都坐在它上面。 */
 export const PLINTH_H = 0.22;
 
+/**
+ * 节日装饰沿屋檐挂灯串：on 打开时，每个两坡屋顶（山墙两条斜边、两侧屋檐）、每个店面的门头都记下灯串该走的线（世界坐标），
+ * 每棵松树、杉树也记下位置（props.ts 种树时记）。
+ * 平时关着，什么都不记；圣诞版建岛前打开（xmas/look.ts）。sag：两头挂住、中间往下垂；owner：属于哪栋房子（同一栋挂同一种灯）。
+ */
+export interface FestoonLine { pts: THREE.Vector3[]; sag: boolean; owner: string }
+/** 松树、杉树：树根位置、整体缩放、朝向、树种（灯串沿树冠螺旋绕上去，顶上一颗星）。 */
+export interface FestoonTree { x: number; y: number; z: number; s: number; rot: number; kind: 'pine' | 'cypress' }
+/** chimneys：每个烟囱口的位置（圣诞版从这里冒烟）。 */
+export const festoons: { on: boolean; lines: FestoonLine[]; trees: FestoonTree[]; chimneys: THREE.Vector3[] } = { on: false, lines: [], trees: [], chimneys: [] };
+export function logFestoon(parent: THREE.Object3D, pts: [number, number, number][], sag = false) {
+  if (!festoons.on) return;
+  parent.updateWorldMatrix(true, false);
+  festoons.lines.push({ pts: pts.map(([x, y, z]) => new THREE.Vector3(x, y, z).applyMatrix4(parent.matrixWorld)), sag, owner: parent.uuid });
+}
+
 export interface HouseOpts {
   w?: number; d?: number; h?: number; rh?: number;
   roof?: string; wall?: string; shutter?: string; door?: string;
@@ -50,6 +66,10 @@ export function roofWithRidge(mats: Materials, parent: THREE.Object3D, w: number
   put(parent, gableRoof(w, d, rh), mats.get(color), 0, y, 0);
   const ridge = put(parent, new THREE.CylinderGeometry(0.11, 0.11, d + 0.3, 8), mats.get(P.trim), 0, y + rh + 0.02, 0);
   ridge.rotation.x = Math.PI / 2;
+  // 灯串：山墙前后两条人字边贴着瓦边走，两侧屋檐沿下沿垂着（屋顶挤出时四周有 0.12 的倒角）
+  const ex = w / 2 + 0.16, ez = d / 2 + 0.16;
+  for (const z of [ez, -ez]) logFestoon(parent, [[-ex, y - 0.02, z], [0, y + rh + 0.16, z], [ex, y - 0.02, z]]);
+  for (const x of [ex, -ex]) logFestoon(parent, [[x, y - 0.08, -ez], [x, y - 0.08, ez]], true);
 }
 
 /** 门前的白色尖头篱笆，门口留出缺口。 */
@@ -108,6 +128,10 @@ export function house(mats: Materials, parent: THREE.Object3D, x: number, z: num
   if (o.chimney !== false) {
     put(g, roundedBox(0.52, 1.25, 0.52, 0.1), mats.get(STONE), w * 0.24, base + h + rh * 0.35, -d * 0.18);
     put(g, new THREE.BoxGeometry(0.66, 0.12, 0.66), mats.get(P.trim), w * 0.24, base + h + rh * 0.35 + 1.28, -d * 0.18);
+    if (festoons.on) {
+      g.updateWorldMatrix(true, false);
+      festoons.chimneys.push(new THREE.Vector3(w * 0.24, base + h + rh * 0.35 + 1.4, -d * 0.18).applyMatrix4(g.matrixWorld));
+    }
   }
   if (o.porchLamp !== false) porchLamp(mats, g, 0.8, base + 1.85, front);
   if (o.mailbox) mailbox(mats, g, w / 2 + 0.45, d / 2 + 1.25, roofColor);

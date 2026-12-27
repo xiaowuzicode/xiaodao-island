@@ -1,6 +1,7 @@
 /** 树林与码头。路灯、长椅、花草在 decor.ts。 */
 import * as THREE from 'three';
 import { LEVEL, PALETTE as P } from '@/island/config';
+import { festoons } from '@/island/buildings';
 import { Materials, put, roundedBox, seeded } from '@/island/geo';
 import { isClear } from '@/island/layout';
 import { groundY, inside } from '@/island/terrain';
@@ -51,6 +52,7 @@ export function tree(mats: Materials, parent: THREE.Object3D, x: number, z: numb
   else if (kind === 'oak') oakCrown(mats, g, c, rnd);
   else if (kind === 'pine') pineCrown(mats, g, c);
   else cypressCrown(mats, g, c);
+  if (conifer && festoons.on) festoons.trees.push({ x, y, z, s: g.scale.x, rot: g.rotation.y, kind });
 }
 
 /** 按地段挑树种：上层台地和山脚以松杉为主，镇上以阔叶树为主。 */

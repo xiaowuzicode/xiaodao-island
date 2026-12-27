@@ -5,6 +5,7 @@
  */
 import { MOBILE_MAX_WIDTH, TOP_RESERVED_PX } from '@/island/config';
 import type { Card, CardItem } from '@/island/content';
+import type { Festival } from '@/island/festival';
 import { openPlayer, playerOpen } from '@/island/player';
 
 /** 手机端：卡片顶边以上、导航栏以下才是可见区域，返回可见区域中心比屏幕中心高出的像素数。 */
@@ -39,6 +40,8 @@ export interface UIHandlers {
   onScrub?(hour: number): void;
   /** 改时间流速（岛上秒 / 真实秒）。只有 3D 模式有。 */
   onSpeed?(speed: number): void;
+  /** 切换节日皮肤（平时 / 圣诞 / 跨年）。只有 3D 模式有。 */
+  onFestival?(fest: Festival): void;
   onClose(): void;
 }
 
@@ -72,6 +75,12 @@ export class UI {
       }, on),
     );
     this.timeMenu.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach((b) => b.addEventListener('click', () => h.onSpeed?.(Number(b.dataset.speed)), on));
+    this.timeMenu.querySelectorAll<HTMLButtonElement>('[data-fest]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const f = b.dataset.fest as Festival | undefined;
+        if (f) h.onFestival?.(f);
+      }, on),
+    );
     this.timeRange?.addEventListener('input', () => { this.scrubbing = true; h.onScrub?.(Number(this.timeRange?.value)); }, on);
     for (const type of ['change', 'pointerup', 'blur']) this.timeRange?.addEventListener(type, () => (this.scrubbing = false), on);
     document.addEventListener('keydown', (e) => {
@@ -106,6 +115,12 @@ export class UI {
       b.setAttribute('aria-pressed', String(String(choice) === b.dataset.hour && (choice !== TIME_AUTO || speed === 1))),
     );
     this.timeMenu.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === speed)));
+  }
+
+  setFestival(active: Festival) {
+    this.timeMenu.querySelectorAll<HTMLButtonElement>('[data-fest]').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.dataset.fest === active)),
+    );
   }
 
   /** 时间条跟着岛上的钟走（手正拖着的时候不动它）。 */

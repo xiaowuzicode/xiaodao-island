@@ -13,7 +13,10 @@
     "check:topics": "bun src/lib/topics.check.ts",
     "check:skate": "bun src/island/skate/route.check.ts",
     "check:skate-cam": "bun src/island/skate/camera.check.ts && bun src/island/skate/shake.check.ts",
-    "check:walk": "bun src/island/walk/walk.check.ts"
+    "check:walk": "bun src/island/walk/walk.check.ts",
+    "check:xmas": "bun src/island/xmas/when.check.ts",
+    "check:ny": "bun src/island/ny2027/when.check.ts",
+    "check:festival": "bun src/island/festival.check.ts"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.10",

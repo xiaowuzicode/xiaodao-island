@@ -7,11 +7,13 @@ import { PALETTE as P } from '@/island/config';
 import { Materials, bakeVertexColors, put, roundedBox, seeded } from '@/island/geo';
 
 export type Hair = 'short' | 'bob' | 'bun' | 'pony' | 'curly' | 'none';
-export type Hat = 'cap' | 'straw' | 'beanie' | 'sailor' | 'keeper';
+export type Hat = 'cap' | 'straw' | 'beanie' | 'sailor' | 'keeper' | 'santa';
 export type Extra = 'backpack' | 'glasses' | 'scarf' | 'mailbag' | 'book' | 'brush' | 'collar' | 'tee';
 export interface Look { skin: string; shirt: string; pants: string; shoes: string; hair: Hair; hairColor: string; hat?: Hat; hatColor?: string; extras?: Extra[] }
 
 export const SKINS = ['#f3d2b3', '#e6b791', '#c99572', '#9c6b4e'];
+/** 圣诞帽：红色帽身往后耷拉，白毛边和帽尖绒球。几何在头的局部坐标里（头心在原点），人群的批量小人也用同一份尺寸。 */
+export const SANTA_HAT = { red: '#c8332b', white: '#f6f3ec', brim: { y: 0.1, r: 0.235, tube: 0.062 }, cone: { y: 0.33, z: -0.08, r: 0.235, h: 0.5, tilt: -0.55 }, pom: { y: 0.54, z: -0.215, r: 0.075 } } as const;
 export const HAIR_COLORS = ['#3a2a22', '#5b3a26', '#8a5a34', '#2a2a2e', '#c98b4a'];
 const EYE = '#2b2b30';
 const BLUSH = '#f2a3a0';
@@ -76,6 +78,11 @@ function hat(mats: Materials, head: THREE.Object3D, look: Look) {
   } else if (look.hat === 'beanie') {
     put(head, new THREE.SphereGeometry(0.275, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 0.04, 0, { receive: false });
     put(head, new THREE.SphereGeometry(0.07, 8, 6), mats.get(P.paper), 0, 0.33, 0, { receive: false });
+  } else if (look.hat === 'santa') {
+    const H = SANTA_HAT, white = mats.get(H.white);
+    put(head, new THREE.TorusGeometry(H.brim.r, H.brim.tube, 8, 18), white, 0, H.brim.y, -0.01, { receive: false }).rotation.x = Math.PI / 2 + 0.12;
+    put(head, new THREE.ConeGeometry(H.cone.r, H.cone.h, 14), mats.get(H.red), 0, H.cone.y, H.cone.z, { receive: false }).rotation.x = H.cone.tilt;
+    put(head, new THREE.SphereGeometry(H.pom.r, 8, 6), white, 0, H.pom.y, H.pom.z, { receive: false });
   } else {
     const white = look.hat === 'sailor' ? mats.get(P.paper) : m;
     put(head, new THREE.CylinderGeometry(0.24, 0.26, 0.14, 16), white, 0, 0.2, 0, { receive: false });

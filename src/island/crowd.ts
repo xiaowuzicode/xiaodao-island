@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Card } from '@/island/content';
 import { PLANS, ROSTER, agenda, blankState, clockText, stateAt, toDayMinute, type Person, type State } from '@/island/crowd-plan';
 import { Materials, roundedBox } from '@/island/geo';
-import { makeFigure, type Figure, type Hair, type Look } from '@/island/people';
+import { SANTA_HAT, makeFigure, type Figure, type Hair, type Look } from '@/island/people';
 
 /** 小孩的个头（与 residents.ts 的小豆一样）。 */
 const KID_SCALE = 0.72;
@@ -39,16 +39,37 @@ const merged = (parts: THREE.BufferGeometry[]) => {
   return g;
 };
 
+/** 涂成固定颜色的零件（圣诞帽的红帽身、白毛边：实例颜色给白色，顶点色就是成品色）。 */
+const tinted = (g: THREE.BufferGeometry, hex: string) => {
+  const out = white(g), c = new THREE.Color(hex), col = out.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < col.count; i++) col.setXYZ(i, c.r, c.g, c.b);
+  return out;
+};
+/** 圣诞帽（尺寸同 people.ts 的 SANTA_HAT，挪到人群小人的头顶高度）。 */
+function santaHat() {
+  const H = SANTA_HAT;
+  return merged([
+    tinted(new THREE.TorusGeometry(H.brim.r, H.brim.tube, 6, 14).rotateX(Math.PI / 2 + 0.12).translate(0, HEAD_Y + H.brim.y, -0.01), H.white),
+    tinted(new THREE.ConeGeometry(H.cone.r, H.cone.h, 10).rotateX(H.cone.tilt).translate(0, HEAD_Y + H.cone.y, H.cone.z), H.red),
+    tinted(new THREE.SphereGeometry(H.pom.r, 6, 5).translate(0, HEAD_Y + H.pom.y, H.pom.z), H.white),
+  ]);
+}
+/** 圣诞版：戴圣诞帽的人（原来戴草帽的都换成圣诞帽，另外每三个人里再挑一个）、围巾的几种颜色。 */
+const FESTIVE = { scarves: ['#c8332b', '#2f7a52', '#f2ece0', '#d9a441', '#3f6fa8'] } as const;
+const wearsSanta = (p: Person) => p.hat !== null || p.id % 3 === 0;
+
 /** 各个零件的形状。带顶点色的零件，白色部分显示各人自己的颜色，灰的部分是它的深色版（鞋、眼睛）。 */
-function parts() {
+function parts(festive = false) {
   const torso = white(new THREE.CapsuleGeometry(0.2, 0.26, 4, 10).scale(1.08, 1, 0.82).translate(0, 0.82, 0));
   const eye = (sx: number) => white(new THREE.SphereGeometry(0.036, 6, 5).translate(sx * 0.085, HEAD_Y + 0.03, 0.225), 0.16);
   const head = merged([white(new THREE.SphereGeometry(0.24, 14, 10).translate(0, HEAD_Y, 0)), eye(-1), eye(1)]);
   const hair = white(new THREE.SphereGeometry(0.26, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(1.04, 1.02, 1.06).rotateX(-0.42).translate(0, HEAD_Y + 0.02, -0.03));
-  const hat = merged([
+  const hat = festive ? santaHat() : merged([
     white(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 16).translate(0, HEAD_Y + 0.14, 0)),
     white(new THREE.CylinderGeometry(0.2, 0.24, 0.16, 12).translate(0, HEAD_Y + 0.22, 0)),
   ]);
+  // 围巾：脖子上一圈，跟着身子动（只在圣诞版画）
+  const scarf = white(new THREE.TorusGeometry(0.16, 0.065, 6, 14).rotateX(Math.PI / 2).translate(0, 1.07, 0));
   // 腿和胳膊的原点在关节上（胯、肩），绕原点转就是摆腿摆臂
   const leg = merged([
     white(new THREE.CapsuleGeometry(LEG.r, LEG.len, 4, 8).translate(0, -LEG.len / 2 - LEG.r * 0.4, 0)),
@@ -56,14 +77,14 @@ function parts() {
   ]);
   const arm = white(new THREE.CapsuleGeometry(ARM.r, ARM.len, 4, 8).translate(0, -ARM.len / 2 - ARM.r * 0.4, 0));
   const hand = white(new THREE.SphereGeometry(0.07, 8, 6).translate(0, -0.42, 0));
-  return { torso, head, hair, hat, leg, arm, hand };
+  return { torso, head, hair, hat, scarf, leg, arm, hand };
 }
 
-const lookOf = (p: Person): Look => ({
+const lookOf = (p: Person, festive = false): Look => ({
   skin: p.skin, shirt: p.shirt, pants: p.pants, shoes: '#4a3a30', hairColor: p.hairColor,
   hair: (['short', 'bob', 'bun', 'pony'] as Hair[])[p.kid || p.elder ? 0 : p.id % 4],
-  ...(p.hat ? { hat: 'straw' as const, hatColor: p.hat } : {}),
-  extras: p.kind === 'tourist' ? ['backpack'] : p.kind === 'editor' ? ['glasses'] : p.elder ? ['collar'] : [],
+  ...(festive ? (wearsSanta(p) ? { hat: 'santa' as const } : {}) : p.hat ? { hat: 'straw' as const, hatColor: p.hat } : {}),
+  extras: [...(p.kind === 'tourist' ? ['backpack' as const] : p.kind === 'editor' ? ['glasses' as const] : p.elder ? ['collar' as const] : []), ...(festive ? ['scarf' as const] : [])],
 });
 
 export interface Crowd {
@@ -104,12 +125,14 @@ export interface Crowd {
  * opts.feet：脚下该落在多高（不传就是日程算出来的高度；邮差页传它让主台阶上的人踩在踏面上，而不是陷在台阶的斜面里）。
  * opts.pack：远处的简单小人挤到实例数组前头、只画这么多个（在屋里的、换成精细小人的不占位子，三角形也不算）；邮差页用，不传和原来一样。
  */
-export function createCrowd(mats: Materials, opts: { mobile: boolean; detail?: number; feet?: (x: number, z: number, y: number) => number; pack?: boolean }): Crowd {
+export function createCrowd(mats: Materials, opts: { mobile: boolean; detail?: number; feet?: (x: number, z: number, y: number) => number; pack?: boolean; festive?: boolean }): Crowd {
   // 手机上只放花名册里标了 mobile 的那三分之一（日程还是按全员排的，位子不会变）
   const ids = ROSTER.filter((p) => !opts.mobile || p.mobile).map((p) => p.id), n = ids.length;
   const group = new THREE.Group();
   group.userData.dynamic = true;
-  const geo = parts();
+  const festive = !!opts.festive;
+  const geo = parts(festive);
+  const hasHat = (p: Person) => (festive ? wearsSanta(p) : p.hat !== null);
   const plain = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
   const mesh = (g: THREE.BufferGeometry, count: number) => {
     const m = new THREE.InstancedMesh(g, plain, count);
@@ -120,9 +143,11 @@ export function createCrowd(mats: Materials, opts: { mobile: boolean; detail?: n
     return m;
   };
   const torso = mesh(geo.torso, n), head = mesh(geo.head, n), hair = mesh(geo.hair, n), hat = mesh(geo.hat, n);
+  const scarf = festive ? mesh(geo.scarf, n) : null;
   const legs = mesh(geo.leg, n * 2), arms = mesh(geo.arm, n * 2), hands = mesh(geo.hand, n * 2);
   // 躯干、头、头发跟着身子一起动，共用一份位置数据；手跟着胳膊
   head.instanceMatrix = hair.instanceMatrix = torso.instanceMatrix;
+  if (scarf) scarf.instanceMatrix = torso.instanceMatrix;
   hands.instanceMatrix = arms.instanceMatrix;
 
   const color = new THREE.Color();
@@ -132,7 +157,8 @@ export function createCrowd(mats: Materials, opts: { mobile: boolean; detail?: n
     torso.setColorAt(j, color.set(p.shirt));
     head.setColorAt(j, color.set(p.skin));
     hair.setColorAt(j, color.set(p.hairColor));
-    hat.setColorAt(j, color.set(p.hat ?? '#ffffff'));
+    hat.setColorAt(j, color.set(festive ? '#ffffff' : p.hat ?? '#ffffff'));
+    scarf?.setColorAt(j, color.set(FESTIVE.scarves[p.id % FESTIVE.scarves.length]));
     for (const side of [0, 1]) {
       legs.setColorAt(j * 2 + side, color.set(p.pants));
       arms.setColorAt(j * 2 + side, color.set(p.shirt));
@@ -178,7 +204,7 @@ export function createCrowd(mats: Materials, opts: { mobile: boolean; detail?: n
   function writeInstanced(k: number, s: State, rot: number, scale: number, j = k) {
     root.compose(pos.set(s.x, s.y, s.z), quat.setFromAxisAngle(UP, rot), scl.setScalar(scale));
     torso.setMatrixAt(j, m.copy(root).multiply(joint.makeTranslation(0, pose.bodyY, 0)));
-    hat.setMatrixAt(j, ROSTER[ids[k]].hat ? m : ZERO);
+    hat.setMatrixAt(j, hasHat(ROSTER[ids[k]]) ? m : ZERO);
     [pose.legL, pose.legR].forEach((a, side) => {
       joint.makeTranslation(side ? LEG.x : -LEG.x, LEG.y + pose.bodyY, 0);
       legs.setMatrixAt(j * 2 + side, m.copy(root).multiply(joint).multiply(rx.makeRotationX(a)));
@@ -197,7 +223,7 @@ export function createCrowd(mats: Materials, opts: { mobile: boolean; detail?: n
   function figure(k: number) {
     let f = figs[k];
     if (!f) {
-      f = figs[k] = makeFigure(mats, lookOf(ROSTER[ids[k]]));
+      f = figs[k] = makeFigure(mats, lookOf(ROSTER[ids[k]], festive));
       f.root.traverse((o) => (o.castShadow = false));
       group.add(f.root);
     }
@@ -275,9 +301,9 @@ export function createCrowd(mats: Materials, opts: { mobile: boolean; detail?: n
         } else { writeInstanced(k, s, rots[k], scale); if (f) f.root.visible = false; }
       }
       if (opts.pack) {
-        for (const im of [torso, head, hair, hat]) im.count = slot;
+        for (const im of [torso, head, hair, hat, scarf]) if (im) im.count = slot;
         for (const im of [legs, arms, hands]) im.count = slot * 2;
-        if (repaint) for (const im of [torso, head, hair, hat, legs, arms, hands]) if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        if (repaint) for (const im of [torso, head, hair, hat, scarf, legs, arms, hands]) if (im?.instanceColor) im.instanceColor.needsUpdate = true;
       }
       for (const im of [torso, hat, legs, arms]) im.instanceMatrix.needsUpdate = true;
     },

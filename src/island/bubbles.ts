@@ -47,6 +47,11 @@ function linesFor(say: SayKey, d: IslandData, topic?: string): Line[] {
     market: [{ text: '夜市一个摊一个话题，逛到哪儿看到哪儿。', url: '/topics/' }, { text: '（逛夜市，慢慢走）' }],
     net: [{ text: '（补渔网）' }, { text: '今早出海，收成不错。' }],
     unload: [{ text: '（往岸上搬鱼筐）' }, { text: '新鲜的，晚上夜市就有！' }],
+    snowball: [{ text: '看招！' }, { text: '不许往脸上扔！' }, { text: '（团雪球）' }],
+    snowman: [{ text: '再滚大一点！' }, { text: '胡萝卜鼻子谁带了？' }],
+    skate: [{ text: '（滑冰，一圈一圈）' }, { text: '天黑灯亮了，冰场更好看。' }],
+    mulled: [{ text: '热红酒，一杯暖到脚！' }, { text: '栗子刚出锅，小心烫手。' }],
+    sip: [{ text: '（捧着热红酒，哈出一口白气）' }, { text: '这杯放了肉桂和橙皮。' }],
     // 银幕上循环放的是小岛介绍片（cinema-screen.ts），观众说的要对得上
     audience: [{ text: `银幕上在放：${ISLAND_FILM.title}`, url: videoUrl(ISLAND_FILM.bvid), external: true }],
   };

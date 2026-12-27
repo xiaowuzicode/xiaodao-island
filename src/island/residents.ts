@@ -32,14 +32,17 @@ export const MOBILE_RESIDENTS = 7;
 export type Stop = [number, number, number?]; // x, z, 到达后停留秒数
 /** 岛民会说哪一类话（具体台词见 bubbles.ts，跟今天的内容挂钩）。 */
 export type SayKey = 'mail' | 'keeper' | 'jog' | 'fish' | 'reader' | 'stroll' | 'shipyard' | 'climb' | 'kid' | 'cinema' | 'painter' | 'scout' | 'hiker' | 'walkdog'
-  | 'grill' | 'stock' | 'lift' | 'paint' | 'pottery' | 'guard' | 'diner' | 'audience' | 'vendor' | 'market' | 'net' | 'unload';
+  | 'grill' | 'stock' | 'lift' | 'paint' | 'pottery' | 'guard' | 'diner' | 'audience' | 'vendor' | 'market' | 'net' | 'unload'
+  | 'snowball' | 'snowman' | 'skate' | 'mulled' | 'sip';
 /** hours：作息（见 schedule.ts），不写就一直在岛上。 */
 interface Who { name: string; say: SayKey; hours?: Shift[] }
 export type Role = Who & (
   | { kind: 'walk'; look: Look; route: Stop[]; kid?: boolean; pace?: number; dog?: DogBreed }
   | { kind: 'jog'; look: Look }
   | { kind: 'trail'; look: Look }
-  | { kind: 'sit'; look: Look; at: [number, number, number]; seat?: number; rod?: boolean });
+  | { kind: 'sit'; look: Look; at: [number, number, number]; seat?: number; rod?: boolean }
+  /** 在一个地方做事（节日里打雪仗、滑冰、守小摊……）：站在 at，每帧由 act 摆姿势、挪位置；act 不在作息时间里不调。 */
+  | { kind: 'act'; look: Look; at: [number, number, number]; kid?: boolean; act: (fig: Figure, t: number, dt: number, hour: number) => void });
 
 const look = (o: Partial<Look> & Pick<Look, 'shirt'>, i: number): Look => ({
   skin: SKINS[i % SKINS.length], pants: '#3b4a5a', shoes: '#4a3a30', hair: 'short', hairColor: HAIR_COLORS[i % HAIR_COLORS.length], ...o,
@@ -234,9 +237,19 @@ function stepHiker(h: Hiker, dt: number, near?: { x: number; z: number }) {
   h.fig.pose(h.phase, 1);
 }
 
-function spawn(mats: Materials, role: Role, i: number, out: { walkers: Walker[]; joggers: Jogger[]; hikers: Hiker[] }) {
+type Doer = { fig: Figure; role: Extract<Role, { kind: 'act' }> };
+
+function spawn(mats: Materials, role: Role, i: number, out: { walkers: Walker[]; joggers: Jogger[]; hikers: Hiker[]; doers: Doer[] }) {
   const fig = makeFigure(mats, role.look);
   if (role.kind === 'sit') return { fig, rod: placeSitter(mats, fig, role) };
+  if (role.kind === 'act') {
+    const [x, z, rot] = role.at;
+    if (role.kid) fig.root.scale.setScalar(0.72);
+    fig.root.position.set(x, heightAt(x, z), z);
+    fig.root.rotation.y = rot;
+    out.doers.push({ fig, role });
+    return { fig, rod: null };
+  }
   if (role.kind === 'jog') out.joggers.push({ fig, a: 3.6, dir: 1, phase: 0 });
   else if (role.kind === 'trail') out.hikers.push({ fig, i: 0, dir: 1, phase: 0, pause: 0 });
   else {
@@ -248,14 +261,15 @@ function spawn(mats: Materials, role: Role, i: number, out: { walkers: Walker[];
   return { fig, rod: null };
 }
 
-export function createResidents(mats: Materials, count = ROLES.length) {
+/** extra：接在角色表后面的人（圣诞版的节日角色；首页平时、小游戏都不传）。 */
+export function createResidents(mats: Materials, count = ROLES.length, extra: Role[] = []) {
   const group = new THREE.Group();
   group.userData.dynamic = true;
-  const out = { walkers: [] as Walker[], joggers: [] as Jogger[], hikers: [] as Hiker[] };
+  const out = { walkers: [] as Walker[], joggers: [] as Jogger[], hikers: [] as Hiker[], doers: [] as Doer[] };
   const actors: Actor[] = [];
   const shifts: [Shift[] | undefined, THREE.Object3D][] = [];
   let rod: THREE.Object3D | null = null;
-  ROLES.slice(0, count).forEach((role, i) => {
+  [...ROLES.slice(0, count), ...extra].forEach((role, i) => {
     const made = spawn(mats, role, i, out);
     group.add(made.fig.root);
     rod = made.rod ?? rod;
@@ -280,6 +294,7 @@ export function createResidents(mats: Materials, count = ROLES.length) {
       for (const w of out.walkers) stepWalker(w, dt, near);
       for (const j of out.joggers) stepJogger(j, dt, near);
       for (const h of out.hikers) stepHiker(h, dt, near);
+      for (const d of out.doers) if (d.fig.root.visible) d.role.act(d.fig, t, dt, hour);
       const r: THREE.Object3D | null = rod;
       if (r) r.rotation.x = 0.9 + Math.sin(t * 0.8) * 0.06;
       for (const d of dogs) d(t, dt);

@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { PALETTE as P } from '@/island/config';
 import { Materials, put, roundedBox } from '@/island/geo';
-import { doorUnit, porchLamp } from '@/island/buildings';
+import { doorUnit, logFestoon, porchLamp } from '@/island/buildings';
 import { SHOPS, SHOP_SIZE, type ShopKind } from '@/island/layout';
 import { awning, sign } from '@/island/signs';
 import { groundY } from '@/island/terrain';
@@ -43,6 +43,7 @@ function shell(mats: Materials, g: THREE.Object3D, st: Style) {
   const { w, d } = SHOP_SIZE;
   put(g, roundedBox(w + 0.2, PLINTH, d + 0.2, 0.06), mats.get(P.stone));
   put(g, roundedBox(w, H, d, 0.25), mats.get(st.wall), 0, PLINTH - 0.02, 0);
+  logFestoon(g, [[-w / 2, PLINTH + H - 0.12, FRONT + 0.08], [w / 2, PLINTH + H - 0.12, FRONT + 0.08]], true);
   put(g, roundedBox(w + 0.24, 0.24, d + 0.24, 0.06), mats.get(st.trim), 0, PLINTH + H - 0.05, 0);
 }
 
