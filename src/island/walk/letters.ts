@@ -7,6 +7,7 @@
  * 5 小鱼（小学生）一期彩铅动画 · 6 小北（夜猫子）最新文章（老林拿了最新的就第二新的）。
  * 每封信带一句收信人读完的反应（react）。文章不够、没有日报时用别的文章顶上，再不够用列表页；永远返回六条、六条的链接各不相同。
  */
+import { SITE } from '@/site.config';
 
 export type LetterKind = 'post' | 'daily' | 'course' | 'video' | 'list';
 /** more：信纸上「一句话」后面接着读的那一段（文章摘要剩下的部分、课程简介，最长 MORE_MAX 字；没有就不出）。 */
@@ -60,10 +61,10 @@ export function moreOf(text: string, used: string): string {
 
 /** 列表页兜底（文章、日报、视频都不够时）。 */
 const LISTS: Omit<LetterContent, 'id'>[] = [
-  { kind: 'list', kicker: '全部文章', title: '小岛AI 的全部文章', line: '去翻翻全部文章，总有一篇是写给你的。', url: '/archive/', external: false },
-  { kind: 'list', kicker: '日报', title: '小岛AI 日报', line: '每天一份，把 AI 圈的新鲜事摘给你看。', url: '/daily/', external: false },
-  { kind: 'list', kicker: '视频', title: '小岛AI 的 B 站', line: '彩铅画的动画，一集讲明白一件事。', url: 'https://space.bilibili.com/108463642', external: true },
-  { kind: 'list', kicker: '关于', title: '关于小岛AI', line: '这座岛是谁搭的、为什么搭，都写在这儿。', url: '/about/', external: false },
+  { kind: 'list', kicker: '全部文章', title: `${SITE.name} 的全部文章`, line: '去翻翻全部文章，总有一篇是写给你的。', url: '/archive/', external: false },
+  { kind: 'list', kicker: '日报', title: `${SITE.name} 日报`, line: '每天一份，把 AI 圈的新鲜事摘给你看。', url: '/daily/', external: false },
+  { kind: 'list', kicker: '视频', title: `${SITE.name} 的 ${SITE.channel.platform}`, line: '彩铅画的动画，一集讲明白一件事。', url: SITE.channel.url, external: true },
+  { kind: 'list', kicker: '关于', title: `关于${SITE.name}`, line: '这座岛是谁搭的、为什么搭，都写在这儿。', url: '/about/', external: false },
   { kind: 'list', kicker: '小游戏', title: '滑板环岛', line: '信送完了？踩上滑板绕岛一圈。', url: '/play/skate/', external: false },
   { kind: 'list', kicker: '小岛', title: '回小岛逛逛', line: '岛上每栋房子里都放着内容，去转转。', url: '/', external: false },
 ];
@@ -140,7 +141,7 @@ export function pickLetters(src: LetterSource): LetterContent[] {
     const titles = out.filter((c) => c && (c.kind === 'post' || c.kind === 'video')).map((c) => (c as LetterContent).title);
     const head = all.find((h) => !titles.some((t) => sameTopic(h, t))) ?? all[0] ?? null;
     const rest = all.filter((h) => h !== head && !titles.some((t) => sameTopic(h, t))).slice(0, 2);
-    put(1, { kind: 'daily', kicker: `日报第 ${src.daily.issueNo} 期`, title: `小岛AI 日报 · 第 ${src.daily.issueNo} 期`, line: clip(head ?? '今天 AI 圈的新鲜事，都摘在这一份里了。'), more: rest.length ? `这一期还有：${rest.map((h) => `「${clip(h)}」`).join('、')}。` : '', url: src.daily.url, external: false });
+    put(1, { kind: 'daily', kicker: `日报第 ${src.daily.issueNo} 期`, title: `${SITE.name} 日报 · 第 ${src.daily.issueNo} 期`, line: clip(head ?? '今天 AI 圈的新鲜事，都摘在这一份里了。'), more: rest.length ? `这一期还有：${rest.map((h) => `「${clip(h)}」`).join('、')}。` : '', url: src.daily.url, external: false });
   }
 
   // 兜底：先拿还没用过的文章顶上，再用列表页

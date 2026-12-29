@@ -1,4 +1,5 @@
 ---
+import { SITE } from '@/site.config';
 import { getCollection } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import PageHero from '@/components/PageHero.astro';
@@ -19,7 +20,7 @@ for (const post of posts) {
 const months = [...groups.entries()];
 ---
 
-<Base title="全部文章 · 小岛AI" description={`小岛AI 全部 ${posts.length} 篇文章，按月归档。`}>
+<Base title={`全部文章 · ${SITE.name}`} description={`${SITE.name} 全部 ${posts.length} 篇文章，按月归档。`}>
   <PageHero place="岛刊社 · ISLAND PRESS" title="全部文章" desc={`${posts.length} 篇，按月归档，最新的在最上面。`}>
     <div class="chips"><span>{months.length} 个月</span><a href="/topics/">按专题看</a><a href="/daily/">日报</a><a href="/daily/book/">翻页册</a></div>
   </PageHero>

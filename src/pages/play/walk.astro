@@ -4,6 +4,7 @@
  * 3D 和玩法在 src/island/walk/，岛本身复用首页那套（同一份布局、同一拨按日程过日子的岛民）。
  * 这一页先出一张「纸」（内联样式，不等任何脚本），能开 3D 才去下载游戏代码；开不了就说一句人话，给回首页的链接。
  */
+import { SITE } from '@/site.config';
 import { getCollection } from 'astro:content';
 import Analytics from '@/components/Analytics.astro';
 import Logo from '@/components/Logo.astro';
@@ -30,7 +31,7 @@ for (let k = 0; k < 3; k++) {
 }
 const letters = days[0];
 
-const title = '小岛邮差 · 小岛AI';
+const title = `小岛邮差 · ${SITE.name}`;
 const description = '替岛上的邮差送一天信：六封信、六位岛民，人不在原地等——问路、拨一拨岛上的钟，把信送到。';
 const canonical = new URL('/play/walk/', Astro.site);
 ---
@@ -49,7 +50,7 @@ const canonical = new URL('/play/walk/', Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="小岛AI" />
+    <meta property="og:site_name" content={SITE.name} />
     <meta property="og:locale" content="zh_CN" />
     <!-- 分享图沿用全站的小岛分享图（不新增图片） -->
     <meta property="og:image" content={new URL('/island/og.jpg', Astro.site)} />
@@ -71,7 +72,7 @@ const canonical = new URL('/play/walk/', Astro.site);
     </div>
 
     <header class="wk-top">
-      <a href="/" class="wk-brand" aria-label="回小岛首页"><Logo /><span>小岛AI</span></a>
+      <a href="/" class="wk-brand" aria-label="回小岛首页"><Logo /><span>{SITE.name}</span></a>
       <div class="wk-tools">
         <button id="wk-clock" class="wk-clock" type="button" aria-label="岛上的时间，点开拨钟（T）" title="拨一拨岛上的钟（T）"><span id="wk-clock-t">06:40</span></button>
         <button id="wk-sound" class="wk-icon" type="button" data-state="all" aria-pressed="true" aria-label="声音（M）" title="声音（M）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z" /><path class="on" d="M14.5 9a4 4 0 0 1 0 6" /><path class="note" d="M19 15.5V7.5l3-1M19 15.5a1.6 1.6 0 1 1-1.6-1.6A1.6 1.6 0 0 1 19 15.5z" /><path class="off" d="M15 9.5l5 5M20 9.5l-5 5" /></svg></button>

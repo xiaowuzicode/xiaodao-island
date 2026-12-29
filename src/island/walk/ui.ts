@@ -3,6 +3,7 @@
  * 常驻按钮最多 4 个：回小岛、钟、声音、邮袋；「说话」是走到人跟前才出现的情境按钮，「跳过」只在开场出现。
  * 面板：邮袋（六张信封卡）、拨钟（24 小时钟面，拖指针选时间）；信纸（送到以后升起来）；结尾卡片；头顶气泡；区名大字；屏幕边上的小箭头（指码头、指第一位收信人）。
  */
+import { SITE } from '@/site.config';
 import { clockText } from '@/island/crowd-plan';
 import type { LetterContent } from '@/island/walk/letters';
 import type { LetterId } from '@/island/walk/quest';
@@ -85,7 +86,7 @@ async function savePostcard(c: { letters: LetterContent[]; mark: { day: string; 
     if (r) { g.fillStyle = '#5b6f69'; g.font = `400 26px ${sans}`; y = wrap(`${r.who}：「${r.line}」`, 120, y + 2, W - 210, 38, 2); }
     y += 22;
   });
-  g.fillStyle = '#7d8c87'; g.font = `500 26px ${sans}`; g.fillText('xiaodao.ai/play/walk · 来岛上替邮差送一天信', 90, H - 80);
+  g.fillStyle = '#7d8c87'; g.font = `500 26px ${sans}`; g.fillText(`${new URL(SITE.url).host}/play/walk · 来岛上替邮差送一天信`, 90, H - 80);
   const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/png'));
   if (!blob) return;
   const url = URL.createObjectURL(blob), a = document.createElement('a');

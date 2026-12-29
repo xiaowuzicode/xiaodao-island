@@ -1,5 +1,6 @@
 ---
 /** 内页（文章、日报、存档、关于）的公共骨架：和 3D 小岛首页同一套软陶 · 海岛色视觉。 */
+import { SITE } from '@/site.config';
 import '@/styles/global.css';
 import Logo from '@/components/Logo.astro';
 import Analytics from '@/components/Analytics.astro';
@@ -17,8 +18,8 @@ interface Props {
 }
 
 const {
-  title = '小岛AI · AI 航行日志',
-  description = '一个给 AI 搭脚手架的工程师，记录一线实战、踩坑与判断。',
+  title = `${SITE.name} · ${SITE.tagline}`,
+  description = SITE.description,
   ogImage,
   ogType = 'website',
   publishedTime,
@@ -33,7 +34,7 @@ const NAV = [
   { key: 3, href: '/archive/', label: '文章', match: (p: string) => p.startsWith('/archive/') || p.startsWith('/posts/') },
   { key: 4, href: '/daily/', label: '日报', match: (p: string) => p.startsWith('/daily/') && !p.startsWith('/daily/book') },
   { key: 5, href: '/daily/book/', label: '翻页册', match: (p: string) => p.startsWith('/daily/book') },
-  { key: 6, href: '/handbook/', label: '手册', match: (p: string) => p.startsWith('/handbook/') },
+  ...(SITE.handbook ? [{ key: 6, href: '/handbook/', label: '手册', match: (p: string) => p.startsWith('/handbook/') }] : []),
   { key: 7, href: '/about/', label: '关于', match: (p: string) => p.startsWith('/about/') },
   { key: 8, href: '/rss.xml', label: 'RSS', match: () => false },
 ];
@@ -51,7 +52,7 @@ const og = new URL(ogImage ?? '/island/og.jpg', Astro.site);
     <meta name="theme-color" content="#f3f0e4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1b2c" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" type="application/rss+xml" title="小岛AI" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -59,7 +60,7 @@ const og = new URL(ogImage ?? '/island/og.jpg', Astro.site);
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content="小岛AI" />
+    <meta property="og:site_name" content={SITE.name} />
     <meta property="og:locale" content="zh_CN" />
     {publishedTime && <meta property="article:published_time" content={publishedTime.toISOString()} />}
     <meta property="og:image" content={og} />
@@ -70,9 +71,9 @@ const og = new URL(ogImage ?? '/island/og.jpg', Astro.site);
   </head>
   <body>
     <header class="site-top">
-      <a href="/" class="brand" aria-label="小岛AI，回到 3D 小岛">
+      <a href="/" class="brand" aria-label={`${SITE.name}，回到 3D 小岛`}>
         <Logo />
-        <span><b>小岛AI</b><small>AI 航行日志</small></span>
+        <span><b>{SITE.name}</b><small>{SITE.tagline}</small></span>
       </a>
       <nav class="site-nav" aria-label="主导航">
         {NAV.map((n) => (
@@ -90,7 +91,7 @@ const og = new URL(ogImage ?? '/island/og.jpg', Astro.site);
         <img src="/island/poster-wide.webp" alt="" width="1600" height="1000" loading="lazy" decoding="async" />
         <span><b>回到小岛</b><small>灯塔、岛刊社、船坞和两座小岛都在那儿</small></span>
       </a>
-      <p>© {new Date().getFullYear()} 小岛AI · 记录一线实战、踩坑与判断 · <a href="/topics/">专题</a> · <a href="/rss.xml">RSS</a> · <a href="/llms.txt">llms.txt</a></p>
+      <p>© {new Date().getFullYear()} {SITE.name} · {SITE.motto} · <a href="/topics/">专题</a> · <a href="/rss.xml">RSS</a> · <a href="/llms.txt">llms.txt</a></p>
     </footer>
 
     <script>

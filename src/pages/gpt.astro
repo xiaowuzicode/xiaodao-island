@@ -1,4 +1,5 @@
 ---
+import { SITE } from '@/site.config';
 import { MARKET } from '@/gpt/layout';
 const scenes = [
   ['all', '全岛', 'M3 17l5-9 3 5 4-8 6 12H3z M2 20q2-1 5 0t5 0 5 0 5 0 M13 9l2 2 2-2'],
@@ -16,7 +17,7 @@ const scenes = [
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0d1b36" />
-    <title>圣诞小岛 · 小岛AI</title>
+    <title>{`圣诞小岛 · ${SITE.name}`}</title>
     <meta name="description" content="跟着水上列车环游圣诞小岛，去荷兰风车镇逛街市，看圣诞老人的雪橇飞过运河。" />
     <meta property="og:image" content={new URL('/gpt/harbor.jpg', Astro.site)} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -26,7 +27,7 @@ const scenes = [
     <canvas id="globe" tabindex="0" aria-label="圣诞小岛，拖动旋转，滚轮或双指缩放。点建筑走近，在角色近景按回车打招呼，按 Esc 返回全岛。"></canvas>
     <header>
       <div class="identity">
-        <a href="/" aria-label="回到小岛AI原版首页"><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg>小岛AI</a>
+        <a href="/" aria-label={`回到${SITE.name}原版首页`}><svg viewBox="0 0 24 24"><path d="M19 12H5m7-7-7 7 7 7"/></svg>{SITE.name}</a>
         <div class="titles">
           <h1>圣诞小岛</h1>
           <div>风车小镇</div>
@@ -53,7 +54,7 @@ const scenes = [
       </div>
     </header>
     <div class="loader" role="status"><span></span>正在抵达圣诞岛</div>
-    <div class="fallback">当前浏览器无法显示 3D 场景。<a href="/">返回小岛AI</a></div>
+    <div class="fallback">当前浏览器无法显示 3D 场景。<a href="/">返回{SITE.name}</a></div>
     <footer>
       <div class="secondary" id="sleigh-list" role="group" aria-label="雪橇视角" hidden>
         <button data-view="sleigh" aria-pressed="false">跟飞</button>

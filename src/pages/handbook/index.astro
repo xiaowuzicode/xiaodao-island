@@ -1,4 +1,5 @@
 ---
+import { SITE } from '@/site.config';
 import Base from '@/layouts/Base.astro';
 import PageHero from '@/components/PageHero.astro';
 
@@ -46,7 +47,7 @@ const PREVIEWS = [
 ---
 
 <Base
-  title="Claude Code 实战手册 v2 · 小岛AI"
+  title={`Claude Code 实战手册 v2 · ${SITE.name}`}
   description="18 章、5 起真实事故复盘，外加一个能直接解压进仓库的配置包：规则文件、8 个 skill、PR 检查脚本。关注公众号「小岛AI」回复 CC 免费领。"
 >
   <PageHero
