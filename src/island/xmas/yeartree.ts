@@ -3,6 +3,7 @@
  * 鼠标悬停显示标题、点一下打开；树下的礼物盒一个是一个项目（几门课、手册、日报、专题）。
  * 点树身或礼物盒弹「年终礼物」卡片；树前立一块小牌子。数据来自首页 #isl-data 的 year（index.astro 里从文章列表算出来）。
  */
+import { SITE } from '@/site.config';
 import * as THREE from 'three';
 import type { Card, CardItem, IslandYear } from '@/island/content';
 import { put, type Materials } from '@/island/geo';
@@ -27,7 +28,7 @@ type Project = { name: string; sub: string; url: string; external?: boolean };
 function projects(y: IslandYear): Project[] {
   return [
     ...FEATURED.map((f) => ({ name: f.short, sub: f.status, url: f.url ?? '/videos/', external: !!f.url?.startsWith('http') })),
-    { name: 'Claude Code 实战手册', sub: '免费 · 站内连载', url: '/handbook/' },
+    ...(SITE.handbook ? [{ name: 'Claude Code 实战手册', sub: '免费 · 站内连载', url: '/handbook/' }] : []),
     { name: `AI 日报 · ${y.year} 年 ${y.issues} 期`, sub: '每天一期', url: '/daily/' },
     { name: '专题', sub: '按话题看文章', url: '/topics/' },
   ];

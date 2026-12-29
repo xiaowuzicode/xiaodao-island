@@ -1,5 +1,6 @@
 ---
 /** 单个专题：这个话题下的全部文章，最新的在前。 */
+import { SITE } from '@/site.config';
 import { getCollection } from 'astro:content';
 import Base from '@/layouts/Base.astro';
 import PageHero from '@/components/PageHero.astro';
@@ -19,14 +20,14 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
 const others = TOPICS.filter((t) => t.slug !== topic.slug);
 const ld = [
   {
-    '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${topic.name} · 小岛AI`, description: topic.desc,
-    url: `https://xiaodao.ai/topics/${topic.slug}/`, inLanguage: 'zh-CN', numberOfItems: list.length,
+    '@context': 'https://schema.org', '@type': 'CollectionPage', name: `${topic.name} · ${SITE.name}`, description: topic.desc,
+    url: `${SITE.url}/topics/${topic.slug}/`, inLanguage: 'zh-CN', numberOfItems: list.length,
   },
   breadcrumbLd([['小岛', '/'], ['专题', '/topics/'], [topic.name, `/topics/${topic.slug}/`]]),
 ];
 ---
 
-<Base title={`${topic.name}：${list.length} 篇文章 · 小岛AI`} description={`${topic.desc}小岛AI 在这个话题下的 ${list.length} 篇文章。`} jsonLd={ld}>
+<Base title={`${topic.name}：${list.length} 篇文章 · ${SITE.name}`} description={`${topic.desc}${SITE.name} 在这个话题下的 ${list.length} 篇文章。`} jsonLd={ld}>
   <PageHero place="岛刊社 · 专题" title={topic.name} desc={topic.desc}>
     <div class="chips"><span>{list.length} 篇</span><a href="/topics/">全部专题</a></div>
   </PageHero>

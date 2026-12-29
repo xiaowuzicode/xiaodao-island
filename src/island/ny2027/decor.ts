@@ -4,8 +4,9 @@
  * 2. 沿东南海滨草坪到灯塔脚下排开 5 块「小岛Lab · 2026 年度实验路牌」，
  *    每块带夜间暖灯、悬停名牌，点开弹出该年度实验的详情卡与直达入口。
  */
+import { SITE } from '@/site.config';
 import * as THREE from 'three';
-import { LINKS, WECHAT_QR, type Card, type IslandData } from '@/island/content';
+import { LINKS, wechatImage, type Card, type IslandData } from '@/island/content';
 import { put, type Materials } from '@/island/geo';
 import { LIGHTHOUSE_POS } from '@/island/lighthouse';
 import { signTexture } from '@/island/signs';
@@ -24,7 +25,7 @@ export interface MilestoneSpec {
 }
 
 /** 5 块 2026 年度实验路牌：从圣诞树东侧一路延展到灯塔脚下（全部避开道路、建筑、长椅、圣诞场地与路灯）。 */
-export const MILESTONES: readonly MilestoneSpec[] = [
+const AUTHOR_MILESTONES: readonly MilestoneSpec[] = [
   {
     id: 'm1-island', no: '2026 · 01', title: '3D 小岛进化', sub: '文字站 → 滑板、钓鱼、64 位居民',
     x: 15.5, z: 18.0, rot: 0.42,
@@ -63,7 +64,7 @@ export const MILESTONES: readonly MilestoneSpec[] = [
         { label: '172 万人围观 9 个 AI 造桥：其实一局没上场', sub: 'B 站实测 · 站内播放', url: videoUrl('BV1MgWo6KEpz'), play: 'BV1MgWo6KEpz' },
         { label: '问 AI「一加一等于」，它最想接的不是二', sub: 'B 站实测 · 站内播放', url: videoUrl('BV1HWWV6qEyv'), play: 'BV1HWWV6qEyv' },
       ],
-      cta: { label: '去 B 站「小岛Lab」看全部', url: LINKS.bilibili, external: true },
+      cta: { label: `去 ${SITE.channel.platform}「${SITE.channel.name}」看全部`, url: LINKS.bilibili, external: true },
     }),
   },
   {
@@ -76,7 +77,7 @@ export const MILESTONES: readonly MilestoneSpec[] = [
       items: [
         { label: `翻阅全部 ${d.postCount} 篇文章`, sub: '开放网页存档 · /archive/', url: '/archive/' },
         { label: '免费领《Claude Code 实战手册》v2', sub: '18 章 + 配置包 · /handbook/', url: '/handbook/' },
-        { label: '文章里的开源 Skills 去哪装', sub: '避坑指南 · xiaodao.ai/skills/', url: 'https://xiaodao.ai/skills/' },
+        { label: '文章里的开源 Skills 去哪装', sub: `避坑指南 · ${new URL(SITE.url).host}/skills/`, url: `${SITE.url}/skills/` },
       ],
     }),
   },
@@ -87,15 +88,18 @@ export const MILESTONES: readonly MilestoneSpec[] = [
       eyebrow: '2026 年度实验 · 05',
       title: '频道正式改名「小岛Lab」',
       lede: '以前叫胖胖不胖的AI小岛，跨年起正式叫「小岛Lab」。小岛还是那座岛，2027 年继续在岛上拆原理、做实测、造好玩的东西。',
-      image: { src: WECHAT_QR, alt: '公众号「小岛AI」二维码', caption: '公众号「小岛AI」· 与 B 站「小岛Lab」互通', size: 164 },
+      image: wechatImage((name) => `公众号「${name}」· 与 B 站「${SITE.channel.name}」互通`, 164),
       items: [
-        { label: 'B 站关注「小岛Lab」', sub: '彩铅动画、代码实验、互动小游戏', url: LINKS.bilibili },
+        { label: `${SITE.channel.platform}关注「${SITE.channel.name}」`, sub: '彩铅动画、代码实验、互动小游戏', url: LINKS.bilibili },
         { label: '关于岛主', sub: '/about/', url: '/about/' },
       ],
-      cta: { label: '去 B 站「小岛Lab」', url: LINKS.bilibili, external: true },
+      cta: { label: `去 ${SITE.channel.platform}「${SITE.channel.name}」`, url: LINKS.bilibili, external: true },
     }),
   },
 ];
+
+/** 实际立起来的路牌：换成自己的站时，在 site.config.ts 里把 milestones 关掉，或直接改上面的内容。 */
+export const MILESTONES: readonly MilestoneSpec[] = SITE.milestones ? AUTHOR_MILESTONES : [];
 
 /** 建岛时不在这 5 块年度实验路牌周围种树或摆草丛。 */
 export function nyClear(x: number, z: number) {

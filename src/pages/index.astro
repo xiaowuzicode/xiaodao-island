@@ -3,6 +3,7 @@
  * 首页：3D 小岛。电脑上直接上岛；手机和省流量模式先给一张静态岛图，点一下才加载 3D。
  * 3D 没跑起来时（手机静态图、WebGL 不可用），底部航海图照样能点开内容卡；没有 JS 时 dock 退化成普通链接。
  */
+import { SITE } from '@/site.config';
 import { getCollection } from 'astro:content';
 import { loadIssues } from '@/lib/daily';
 import { LINKS, PLACES, type IslandData } from '@/island/content';
@@ -65,8 +66,8 @@ const PLACE_HREF: Record<string, string> = {
   cinema: LINKS.bilibili, market: '/topics/', next: '/about/', pencil: LINKS.bilibili,
 };
 const dock = PLACES.filter((p) => p.dock);
-const title = '小岛AI · 一座记录 AI 实战的小岛';
-const description = `给大模型搭脚手架的工程师，记录一线实战、踩坑与判断。岛上有 ${data.postCount} 篇文章、${data.issueCount} 期日报和几套视频课。`;
+const title = `${SITE.name} · ${SITE.headline}`;
+const description = `${SITE.intro}岛上有 ${data.postCount} 篇文章、${data.issueCount} 期日报和几套视频课。`;
 const canonical = new URL('/', Astro.site);
 ---
 
@@ -79,7 +80,7 @@ const canonical = new URL('/', Astro.site);
     <meta name="description" content={description} />
     <meta name="theme-color" content="#cfe7e3" />
     <link rel="canonical" href={canonical} />
-    <link rel="alternate" type="application/rss+xml" title="小岛AI" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.name} href="/rss.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -94,7 +95,7 @@ const canonical = new URL('/', Astro.site);
     <link rel="preload" as="image" href="/island/poster-wide.webp" media="(min-width: 721px)" />
     <link rel="preload" as="image" href="/island/poster-tall.webp" media="(max-width: 720px)" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="小岛AI" />
+    <meta property="og:site_name" content={SITE.name} />
     <meta property="og:locale" content="zh_CN" />
     <script type="application/ld+json" set:html={ldJson(websiteLd(description))} />
     <Analytics />
@@ -103,7 +104,7 @@ const canonical = new URL('/', Astro.site);
     <div id="isl-stage" class="isl-stage">
       <picture class="isl-poster" style={`--isl-lqip-wide: url(${POSTER_LQIP.wide}); --isl-lqip-tall: url(${POSTER_LQIP.tall})`}>
         <source media="(max-width: 720px)" srcset="/island/poster-tall.webp" />
-        <img src="/island/poster-wide.webp" alt="小岛AI 的 3D 小岛：红白灯塔、岛刊社、码头和两座卫星小岛" decoding="async" onerror="this.hidden = true" />
+        <img src="/island/poster-wide.webp" alt={`${SITE.name} 的 3D 小岛：红白灯塔、岛刊社、码头和两座卫星小岛`} decoding="async" onerror="this.hidden = true" />
       </picture>
       <canvas id="isl-canvas" class="isl-canvas" tabindex="0" aria-label="可旋转的 3D 小岛。拖动旋转，滚轮或双指缩放，方向键也可以转；点岛上任意位置镜头会飞过去并拉近，点建筑会打开它。"></canvas>
       <div id="isl-labels" class="isl-labels"></div>
@@ -111,26 +112,26 @@ const canonical = new URL('/', Astro.site);
 
     <!-- 岛上内容的文字版：3D 画面搜索引擎看不懂，这里把同样的内容用文字列出来（读屏软件也能读到），视觉上不显示 -->
     <main class="isl-sr">
-      <h1>小岛AI · 一座记录 AI 实战的小岛</h1>
+      <h1>{title}</h1>
       <p>{description}</p>
       <h2>最新文章</h2>
       <ul>{data.posts.map((p) => <li><a href={p.url}>{p.title}</a>（{p.date}）：{p.summary}</li>)}</ul>
-      {data.daily && <p><a href={data.daily.url}>小岛AI 日报第 {data.daily.issueNo} 期（{data.daily.date}）</a>，共 {data.issueCount} 期，<a href="/daily/">全部日报</a>。</p>}
+      {data.daily && <p><a href={data.daily.url}>{SITE.name} 日报第 {data.daily.issueNo} 期（{data.daily.date}）</a>，共 {data.issueCount} 期，<a href="/daily/">全部日报</a>。</p>}
       <h2>课程</h2>
       <ul>{FEATURED.map((c) => <li>{c.url ? <a href={c.url}>{c.title}</a> : c.title}（{c.status}）：{c.subtitle}</li>)}</ul>
-      <p><a href="/archive/">全部 {data.postCount} 篇文章</a> · <a href="/topics/">专题</a> · <a href="/videos/">课程与视频</a> · <a href="/handbook/">Claude Code 实战手册</a> · <a href="/about/">关于岛主</a> · <a href="/rss.xml">RSS</a></p>
+      <p><a href="/archive/">全部 {data.postCount} 篇文章</a> · <a href="/topics/">专题</a> · <a href="/videos/">课程与视频</a> · {SITE.handbook && <><a href="/handbook/">Claude Code 实战手册</a> · </>}<a href="/about/">关于岛主</a> · <a href="/rss.xml">RSS</a></p>
     </main>
 
     <header class="isl-top">
-      <a href="/" class="isl-brand" aria-label="小岛AI 首页">
+      <a href="/" class="isl-brand" aria-label={`${SITE.name} 首页`}>
         <Logo />
-        <span><b>小岛AI</b><small>AI 航行日志</small></span>
+        <span><b>{SITE.name}</b><small>{SITE.tagline}</small></span>
       </a>
       <nav class="isl-nav" aria-label="主导航">
         <a href="/videos/">视频</a>
         <a href="/archive/">文章</a>
         <a href="/daily/">日报</a>
-        <a href="/handbook/" title="免费领《Claude Code 实战手册》v2 和配置包">手册<em>免费</em></a>
+        {SITE.handbook && <a href="/handbook/" title="免费领《Claude Code 实战手册》v2 和配置包">手册<em>免费</em></a>}
         <a href="/about/">关于</a>
       </nav>
       <button id="isl-sound" class="isl-chip isl-sound" type="button" aria-pressed="false" title="打开海浪声">
@@ -185,7 +186,7 @@ const canonical = new URL('/', Astro.site);
       <button type="button" data-view="harbor" aria-pressed="false">港湾</button>
       <button type="button" data-view="cape" aria-pressed="false">灯塔岬</button>
       <button type="button" data-view="sea" aria-pressed="false">群岛航线</button>
-      <a class="isl-game-link isl-hb-link" href="/handbook/" title="免费领《Claude Code 实战手册》v2 和配置包"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>手册<em>免费</em></a>
+      {SITE.handbook && <a class="isl-game-link isl-hb-link" href="/handbook/" title="免费领《Claude Code 实战手册》v2 和配置包"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></svg>手册<em>免费</em></a>}
       <button type="button" id="isl-gear" class="isl-gear-btn" aria-expanded="false" aria-controls="isl-gear-panel" aria-label="渔具：0 贝壳" title="渔具：用贝壳升级鱼竿、买特饵、翻图鉴" hidden><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c-4.4 0-8-3.1-8-7.5C4 8 7.6 4 12 4s8 4 8 8.5c0 4.4-3.6 7.5-8 7.5Z" /><path d="M12 20V7m0 13-4-11m4 11 4-11" /></svg><em id="isl-gear-badge" hidden></em></i><span id="isl-gear-shells">0</span></button>
     </div>
     <p id="isl-fish-hud" class="isl-fish-hud" aria-live="polite" hidden></p>
@@ -250,7 +251,7 @@ const canonical = new URL('/', Astro.site);
     <dialog id="isl-player" class="isl-player" aria-labelledby="isl-player-title">
       <div class="isl-player-head">
         <strong id="isl-player-title"></strong>
-        <a id="isl-player-out" href="https://space.bilibili.com/108463642" target="_blank" rel="noopener noreferrer">去 B 站看</a>
+        <a id="isl-player-out" href={SITE.channel.url} target="_blank" rel="noopener noreferrer">去 B 站看</a>
         <button id="isl-player-close" type="button" aria-label="关闭播放">×</button>
       </div>
       <iframe id="isl-player-frame" title="B 站视频播放器" allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe>

@@ -2,11 +2,12 @@
  * B 站最近的作品（只放最近 12 个，旧作品不展示）。
  * 列表在 src/data/videos.json，由 ~/xiaodao-ai/scripts/sync_bilibili.py 随每天的自动同步更新（标题、日期取自 B 站详情接口），不再手工改。
  */
+import { SITE } from '@/site.config';
 import data from '@/data/videos.json';
 
 export interface Video { bvid: string; title: string; date: string; series?: 'pencil' | 'pi' }
 
-export const BILIBILI_SPACE = 'https://space.bilibili.com/108463642';
+export const BILIBILI_SPACE = SITE.channel.url;
 export const videoUrl = (bvid: string) => `https://www.bilibili.com/video/${bvid}`;
 /** B 站站外播放器：嵌在页面里放完整视频（有声音、能全屏）。 */
 export const playerUrl = (bvid: string) => `https://player.bilibili.com/player.html?bvid=${bvid}&autoplay=1&high_quality=1&danmaku=0`;
@@ -43,7 +44,7 @@ const isSeries = (s: string | undefined): s is Video['series'] => s === undefine
 const BVID = /^BV\w+$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** videos.json 是脚本生成的：逐条核对，格式不对的丢掉并在构建日志里报出来，不让它把页面带崩。 */
-export const RECENT_VIDEOS: Video[] = data.videos.flatMap((v, i) => {
+export const RECENT_VIDEOS: Video[] = (data.videos as { bvid: string; title: string; date: string; series?: string }[]).flatMap((v, i) => {
   if (!BVID.test(v.bvid) || !DATE.test(v.date) || !v.title || !isSeries(v.series)) {
     console.error(`[videos] videos.json 第 ${i} 条格式不对，已跳过：${JSON.stringify(v)}`);
     return [];

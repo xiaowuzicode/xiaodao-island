@@ -1,5 +1,6 @@
 ---
-import { loadIssues, weekdayZh, CATEGORY_EN, type DailyIssue } from '../lib/daily';
+import { SITE } from '@/site.config';
+import { loadIssues, weekdayZh, CATEGORY_EN, type DailyIssue } from '@/lib/daily';
 
 interface Props {
   kicker?: string;
@@ -58,6 +59,8 @@ function clip(text: string, maxUnits: number): string {
 /* 一期日报 → 一张 1760×1240 的跨页 SVG（书的纸张、装订、内容全部烤进图里）。
    版面比例与翻页引擎的常数捆绑：纸面横向 5.1%–94.9%、纵向 21.8%–78.2%，
    书缝在正中 —— 改这里要连同引擎的 SPAN / --pg 一起改。 */
+/** 每页右下角的刊名和网址。 */
+const DAILY_MARK = `${SITE.name} DAILY · ${new URL(SITE.url).host}/daily`;
 const SERIF = `Georgia,'Songti SC','Noto Serif SC','STSong','SimSun',serif`;
 const INK = '#2a2b2e';
 const SOFT = '#6a6d72';
@@ -120,7 +123,7 @@ function spreadSVG(issue: DailyIssue): string {
   if (restMore > 0) {
     t += `<text x="${RX + 24}" y="${ry}" font-size="19" fill="${FAINT}">……还有 ${restMore} 条，读本期完整版</text>`;
   }
-  t += `<text x="${RX}" y="944" font-size="16" letter-spacing="4" fill="${FAINT}">XIAODAO AI DAILY · xiaodao.ai/daily</text>`;
+  t += `<text x="${RX}" y="944" font-size="16" letter-spacing="4" fill="${FAINT}">${DAILY_MARK}</text>`;
 
   // ---------- 书本体 ----------
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 1240" font-family="${SERIF}">

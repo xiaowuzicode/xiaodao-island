@@ -1,0 +1,31 @@
+name: Add my island · 登记我的岛
+description: Built a site with this template? Show it to everyone. 用模板搭了自己的网站，来登记一下
+title: "[Island] "
+labels: ["showcase"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Website · 网址
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Name to display · 展示的名字
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: One line about it, and a screenshot if you like · 一句话介绍，可以附截图
+    validations:
+      required: true
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Permission · 授权
+      options:
+        - label: This is my site and it may be listed in the README. 这是我的网站，同意展示在 README 里。
+          required: true

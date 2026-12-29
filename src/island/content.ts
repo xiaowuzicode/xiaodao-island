@@ -2,6 +2,7 @@
  * 岛上每个地点对应的内容。规则：房子放成套的，船放新来的，小岛放系列。
  * 文章与日报来自构建时注入的数据（index.astro），课程与视频链接在 LINKS 里手工维护。
  */
+import { SITE } from '@/site.config';
 import type { View } from '@/island/config';
 import { BILIBILI_SPACE, FEATURED, ISLAND_FILM, RECENT_VIDEOS, videoUrl } from '@/island/videos';
 
@@ -26,8 +27,9 @@ export interface IslandTopic { slug: string; name: string; count: number; url: s
 export const LINKS = {
   bilibili: BILIBILI_SPACE,
 };
-/** 公众号二维码（public/island/wechat-qr.jpg，344×344）。 */
-export const WECHAT_QR = '/island/wechat-qr.jpg';
+/** 卡片里的公众号二维码（344×344）；site.config.ts 里 wechat 填 null 就不出图。 */
+export const wechatImage = (caption: (name: string) => string, size: number): Card['image'] =>
+  SITE.wechat ? { src: SITE.wechat.qr, alt: `公众号「${SITE.wechat.name}」二维码`, caption: caption(SITE.wechat.name), size } : undefined;
 
 const videoItem = (v: (typeof RECENT_VIDEOS)[number]): CardItem => ({ label: v.title, sub: `B 站 · ${v.date}`, url: videoUrl(v.bvid) });
 
@@ -71,7 +73,8 @@ export const PLACES: Place[] = [
       lede: '岛上的主角。夜里亮灯，光束会停在最近更新的地方。现在照着的是：',
       items: [
         ...(latestPost(d) ? [{ label: latestPost(d).title, sub: `新文章 · ${latestPost(d).date}`, url: latestPost(d).url }] : []),
-        ...(d.daily ? [{ label: `日报第 ${d.daily.issueNo} 期 · ${d.daily.count} 条信号`, sub: d.daily.date, url: d.daily.url }] : []),        { label: '免费领《Claude Code 实战手册》v2', sub: '18 章 + 配置包 · 前 10 章可直接读', url: '/handbook/' },
+        ...(d.daily ? [{ label: `日报第 ${d.daily.issueNo} 期 · ${d.daily.count} 条信号`, sub: d.daily.date, url: d.daily.url }] : []),
+        ...(SITE.handbook ? [{ label: '免费领《Claude Code 实战手册》v2', sub: '18 章 + 配置包 · 前 10 章可直接读', url: '/handbook/' }] : []),
       ],
     }),
   },
@@ -81,7 +84,7 @@ export const PLACES: Place[] = [
     card: (d) => ({
       eyebrow: 'ISLAND PRESS · 文章与日报',
       title: '岛刊社',
-      lede: `${d.postCount} 篇文章、${d.issueCount} 期日报都收在这里。记录一线实战、踩坑与判断。`,
+      lede: `${d.postCount} 篇文章、${d.issueCount} 期日报都收在这里。${SITE.motto}。`,
       items: d.posts.slice(0, 5).map((p) => ({ label: p.title, sub: p.date, url: p.url })),
       cta: { label: '翻阅全部文章', url: '/archive/' },
       links: [{ label: '专题', url: '/topics/' }, { label: '日报', url: '/daily/' }, { label: '日报翻页册', url: '/daily/book/' }],
@@ -94,14 +97,14 @@ export const PLACES: Place[] = [
     card: () => ({
       eyebrow: 'ISLAND KEEPER · 关注岛主',
       title: '岛主小屋',
-      lede: '岛主是给大模型搭脚手架的工程师，写一线实战、踩坑与判断。想常来看看，就关注一下：公众号发文章，B 站放动画和课。',
-      image: { src: WECHAT_QR, alt: '公众号「小岛AI」二维码', caption: '微信扫码关注公众号「小岛AI」', size: 180 },
+      lede: SITE.owner.card,
+      image: wechatImage((name) => `微信扫码关注公众号「${name}」`, 180),
       items: [
-        { label: 'B 站关注「小岛Lab」', sub: '彩铅动画、代码实验、新课预告', url: LINKS.bilibili },
-        { label: '领《Claude Code 实战手册》v2', sub: '18 章 + 配置包 · 公众号回复 CC', url: '/handbook/' },
+        { label: `${SITE.channel.platform}关注「${SITE.channel.name}」`, sub: '彩铅动画、代码实验、新课预告', url: LINKS.bilibili },
+        ...(SITE.handbook ? [{ label: '领《Claude Code 实战手册》v2', sub: '18 章 + 配置包 · 公众号回复 CC', url: '/handbook/' }] : []),
         { label: 'RSS 订阅', sub: '用阅读器收新文章 · /rss.xml', url: '/rss.xml' },
       ],
-      cta: { label: '去 B 站关注', url: LINKS.bilibili, external: true },
+      cta: { label: `去 ${SITE.channel.platform}关注`, url: LINKS.bilibili, external: true },
       links: [{ label: '认识岛主', url: '/about/' }, { label: 'pdd.bot 模板库', url: 'https://pdd.bot/zh/' }, { label: '给 AI 读的站点说明', url: '/llms.txt' }],
     }),
   },
@@ -130,7 +133,7 @@ export const PLACES: Place[] = [
         ...RECENT_VIDEOS.filter((v) => v.bvid !== ISLAND_FILM.bvid).map(videoItem),
       ],
       cta: { label: '看全部课程与视频', url: '/videos/' },
-      links: [{ label: 'B 站主页', url: LINKS.bilibili }],
+      links: [{ label: `${SITE.channel.platform}主页`, url: LINKS.bilibili }],
     }),
   },
   {
@@ -164,7 +167,7 @@ export const PLACES: Place[] = [
       title: '大模型基础 · 彩铅系列',
       lede: '3 分钟一集，用彩铅动画讲清那些天天见、却说不清的词。',
       items: RECENT_VIDEOS.filter((v) => v.series === 'pencil').map(videoItem),
-      cta: { label: '去 B 站看全部', url: LINKS.bilibili, external: true },
+      cta: { label: `去 ${SITE.channel.platform}看全部`, url: LINKS.bilibili, external: true },
     }),
   },
   {

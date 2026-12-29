@@ -3,6 +3,7 @@
  * 滑板环岛：岛主的男孩踩着滑板绕小岛一圈，镜头跟着，路过地点出一张小卡片。两种玩法：逛岛、挑战。
  * 3D 和玩法在 src/island/skate/，岛本身复用首页那套；卡片上的字取自 content.ts，在这里（构建时）截好放进页面。
  */
+import { SITE } from '@/site.config';
 import { getCollection } from 'astro:content';
 import Analytics from '@/components/Analytics.astro';
 import Logo from '@/components/Logo.astro';
@@ -19,7 +20,7 @@ const data: IslandData = {
   postCount: posts.length, daily: null, issueCount: issues.length, archive: [], topics: [],
 };
 const cards = tourCards(data);
-const title = '滑板环岛 · 小岛AI';
+const title = `滑板环岛 · ${SITE.name}`;
 const description = '踩着滑板绕小岛一圈：灯塔、船坞、渔港夜市、岛刊社、放映台、岛主小屋，一路收金币，找齐九支彩铅。';
 const canonical = new URL('/play/skate/', Astro.site);
 ---
@@ -48,7 +49,7 @@ const canonical = new URL('/play/skate/', Astro.site);
     <div id="sk-boot" class="sk-boot" aria-hidden="true"><span class="sk-boot-mark">滑板环岛</span><span class="sk-boot-sub">正在下载小岛…</span><i class="sk-boot-bar" aria-hidden="true"><b id="sk-boot-fill"></b></i></div>
 
     <header class="sk-top">
-      <a href="/" class="sk-brand" aria-label="回小岛首页"><Logo /><span>小岛AI</span></a>
+      <a href="/" class="sk-brand" aria-label="回小岛首页"><Logo /><span>{SITE.name}</span></a>
       <div class="sk-tools">
         <button id="sk-menu" type="button" class="sk-btn" title="小结（Tab）" hidden>小结</button>
         <button id="sk-cam" type="button" class="sk-btn" title="换机位（C）">机位</button>
@@ -61,7 +62,7 @@ const canonical = new URL('/play/skate/', Astro.site);
     </header>
 
     <section id="sk-title" class="sk-title" aria-label="开始">
-      <p class="sk-eyebrow"><b>小岛AI</b><span>环岛一圈 · 一分多钟</span></p>
+      <p class="sk-eyebrow"><b>{SITE.name}</b><span>环岛一圈 · 一分多钟</span></p>
       <h1>滑板环岛</h1>
       <p class="sk-premise">踩上滑板，绕小岛一圈。一路收金币，九个地点各藏着一支彩铅。</p>
       <div class="sk-modes">

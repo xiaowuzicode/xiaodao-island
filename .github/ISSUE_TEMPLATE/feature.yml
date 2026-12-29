@@ -1,0 +1,10 @@
+name: Idea · 新点子
+description: A building, a game, a festival… 新建筑、新游戏、新节日
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see on the island? · 你想在岛上看到什么？
+    validations:
+      required: true
